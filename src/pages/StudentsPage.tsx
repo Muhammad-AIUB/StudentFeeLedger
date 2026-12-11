@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { Link } from "react-router-dom"
 import { ChevronLeft, ChevronRight, Info, Plus, Search, SearchX, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/EmptyState"
@@ -28,7 +29,7 @@ export default function StudentsPage() {
   const [branch, setBranch] = useState("")
   const [status, setStatus] = useState("")
   const [page, setPage] = useState(1)
-  // No admission / student-details routes exist yet, so show a clear placeholder notice.
+  // No student-details route exists yet, so show a clear placeholder notice.
   const [notice, setNotice] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
@@ -68,7 +69,7 @@ export default function StudentsPage() {
             Manage student records, fee status and outstanding balances.
           </p>
         </div>
-        <Button size="lg" onClick={() => setNotice("The admission form is not available yet.")}>
+        <Button size="lg" render={<Link to="/students/new" />} nativeButton={false}>
           <Plus /> New Admission
         </Button>
       </div>

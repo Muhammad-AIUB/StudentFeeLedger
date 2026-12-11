@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom"
 import { AppLayout } from "@/components/layout/AppLayout"
+import AdmissionPage from "@/pages/AdmissionPage"
 import DashboardPage from "@/pages/DashboardPage"
 import FeesPage from "@/pages/FeesPage"
 import NotFoundPage from "@/pages/NotFoundPage"
@@ -12,6 +13,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="students" element={<StudentsPage />} />
+          <Route path="students/new" element={<AdmissionPage />} />
           <Route path="fees" element={<FeesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
