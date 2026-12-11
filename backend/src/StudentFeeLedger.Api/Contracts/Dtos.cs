@@ -45,3 +45,22 @@ public record ReversedPaymentInfo(
     int PaymentId, int StudentId, int BranchId, string ReceiptNumber, int Amount, DateTime ReceivedAt);
 public record ReversalInfo(int ReversalId, string Reason, DateTime ReversedAt);
 public record ReversePaymentResponse(ReversedPaymentInfo Payment, ReversalInfo Reversal, int RemainingDue);
+
+// Reports. Amounts are whole Taka; timestamps are UTC instants (clients show them in Asia/Dhaka).
+public record CollectionSummary(long TotalPaymentsReceived, long TotalReversed, long NetCollection, int TransactionCount);
+
+public record CollectionTransaction(
+    string Type, string ReceiptNumber, int StudentId, string StudentCode, string StudentName, int Amount,
+    DateTime TransactionAt, int BranchId, string BranchName, string Status,
+    string? ReversalReason, DateTime? OriginalPaymentAt);
+
+public record CollectionReportResponse(
+    int BranchId, string BranchName, string Date, string TimeZone, DateTime FromUtc, DateTime ToUtc,
+    CollectionSummary Summary, List<CollectionTransaction> Transactions);
+
+public record DueReportProgramRow(
+    int ProgramId, string ProgramName, int StudentCount, long TotalPayable, long TotalPaid, long OutstandingDue);
+
+public record DueReportResponse(
+    string ReportType, int BranchId, string BranchName, long TotalPayable, long TotalPaid, long TotalOutstandingDue,
+    List<DueReportProgramRow> Programs);
