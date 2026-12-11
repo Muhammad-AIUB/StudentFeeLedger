@@ -50,6 +50,14 @@ public sealed class PostgresFixture : IAsyncLifetime
                 END $$ LANGUAGE plpgsql;
                 CREATE TRIGGER test_boom BEFORE INSERT ON student_courses
                   FOR EACH ROW EXECUTE FUNCTION test_boom();
+                -- Test-only trigger: fails a payment insert AFTER the receipt counter was incremented in the same transaction.
+                CREATE FUNCTION test_payment_boom() RETURNS trigger AS $$
+                BEGIN
+                  IF NEW.amount = 7777 THEN RAISE EXCEPTION 'forced payment failure'; END IF;
+                  RETURN NEW;
+                END $$ LANGUAGE plpgsql;
+                CREATE TRIGGER test_payment_boom BEFORE INSERT ON payments
+                  FOR EACH ROW EXECUTE FUNCTION test_payment_boom();
                 """);
         }
 

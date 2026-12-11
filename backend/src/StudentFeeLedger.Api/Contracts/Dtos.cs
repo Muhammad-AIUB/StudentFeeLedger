@@ -33,3 +33,15 @@ public record StudentDetailResponse(
 public record StudentListItem(
     int Id, string StudentCode, string Name, string Mobile, string ProgramName,
     int TotalPayable, int TotalPaid, int Due);
+
+// Payments. Amount is a decimal on the wire only so a fractional value can be reported as a validation error
+// instead of being silently truncated. ReceivedAt is an ISO-8601 string; a value without an offset is read as UTC.
+public record CreatePaymentRequest(int? BranchId, decimal? Amount, string? ReceivedAt);
+public record CreatePaymentResponse(
+    int PaymentId, int StudentId, int BranchId, string ReceiptNumber, int Amount, DateTime ReceivedAt, int RemainingDue);
+
+public record ReversePaymentRequest(string? Reason);
+public record ReversedPaymentInfo(
+    int PaymentId, int StudentId, int BranchId, string ReceiptNumber, int Amount, DateTime ReceivedAt);
+public record ReversalInfo(int ReversalId, string Reason, DateTime ReversedAt);
+public record ReversePaymentResponse(ReversedPaymentInfo Payment, ReversalInfo Reversal, int RemainingDue);

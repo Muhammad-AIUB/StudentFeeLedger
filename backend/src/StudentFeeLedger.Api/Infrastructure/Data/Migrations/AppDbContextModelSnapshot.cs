@@ -77,12 +77,22 @@ namespace StudentFeeLedger.Api.Infrastructure.Data.Migrations
                         .HasDefaultValue(0)
                         .HasColumnName("last_number");
 
+                    b.Property<int>("ReceiptPrefix")
+                        .HasColumnType("integer")
+                        .HasColumnName("receipt_prefix");
+
                     b.HasKey("BranchId")
                         .HasName("pk_branch_receipt_counters");
 
+                    b.HasIndex("ReceiptPrefix")
+                        .IsUnique()
+                        .HasDatabaseName("ix_branch_receipt_counters_receipt_prefix");
+
                     b.ToTable("branch_receipt_counters", null, t =>
                         {
-                            t.HasCheckConstraint("ck_branch_receipt_counters_last_number", "last_number >= 0");
+                            t.HasCheckConstraint("ck_branch_receipt_counters_last_number", "last_number >= 0 AND last_number <= 9999999");
+
+                            t.HasCheckConstraint("ck_branch_receipt_counters_prefix_range", "receipt_prefix BETWEEN 100 AND 999");
                         });
                 });
 

@@ -45,9 +45,14 @@ public class BranchesController(AppDbContext db) : ControllerBase
         if (conflicts.Any(b => b.Name.ToLower() == nameLower))
             return this.Problem(409, "Duplicate branch name", $"A branch named '{name}' already exists.");
 
+        // Next free 3-digit receipt prefix (100-999). Safe under the advisory lock; the unique index is the backstop.
+        var maxPrefix = await db.BranchReceiptCounters.MaxAsync(c => (int?)c.ReceiptPrefix, ct) ?? 99;
+        if (maxPrefix >= 999)
+            return this.Problem(409, "Receipt prefixes exhausted", "No free 3-digit receipt prefix is left for a new branch.");
+
         var branch = new Branch { Name = name, Code = code, City = city!, CreatedAt = DateTime.UtcNow };
         // Receipt counter row starts at 0 so the first payment can lock and increment it.
-        branch.ReceiptCounter = new BranchReceiptCounter { LastNumber = 0 };
+        branch.ReceiptCounter = new BranchReceiptCounter { ReceiptPrefix = maxPrefix + 1, LastNumber = 0 };
         db.Branches.Add(branch);
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
