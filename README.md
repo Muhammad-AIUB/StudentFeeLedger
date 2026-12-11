@@ -91,6 +91,7 @@ Never commit real values. `.env` and `.env.*` files are git-ignored; only the `.
 | `ConnectionStrings__Postgres` | Yes | Npgsql connection string. The API refuses to start without it. |
 | `ConnectionStrings__Redis` | Yes (any value) | Must be non-empty or the API refuses to start, but nothing uses Redis. See [Redis](#redis). |
 | `Urls` | No | Listen address. Default in `appsettings.json`: `http://localhost:8080`. |
+| `Cors__AllowedOrigins` | No | Comma-separated browser origins allowed to call the API directly. Default: `http://localhost:5173,http://127.0.0.1:5173`. `*` allows any origin. |
 
 The backend does not load `.env` files itself; export the variables in your shell (or let your process manager provide them).
 
@@ -98,7 +99,7 @@ The backend does not load `.env` files itself; export the variables in your shel
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `/api` | Base path the browser calls. Keep `/api`; an absolute backend URL is unsupported because the backend has no CORS policy. |
+| `VITE_API_BASE_URL` | `/api` | Backend URL the browser calls. `/api` (same origin, via the Vite proxy or a reverse proxy) or an absolute URL such as `http://localhost:8080`; for an absolute URL the page's origin must be listed in the backend's `Cors__AllowedOrigins`. |
 | `VITE_DEV_PROXY_TARGET` | `http://localhost:8080` | Dev server only: where Vite forwards `/api`. |
 
 ## PostgreSQL setup
@@ -220,7 +221,7 @@ dotnet test
 - `SFL_TEST_POSTGRES` must point at a PostgreSQL server where the user may `CREATE DATABASE` and `DROP DATABASE`. Each run creates a fresh database, applies the migrations, and drops it afterwards.
 - **Without `SFL_TEST_POSTGRES` the integration tests are reported as skipped, not passed.** Only the pure unit tests (fee calculator) run.
 - The integration tests start two API instances against one database to exercise concurrent payments, reversals and branch creation as in a multi-instance deployment.
-- Verified result: the full backend suite of **132 tests passed** against real PostgreSQL, and `npm run lint` and `npm run build` were clean. The frontend and backend were also exercised together against PostgreSQL through the real UI. The 132-test run was recorded during the earlier verification task; this documentation task did not re-run it (no .NET SDK was available on the machine used to write the docs).
+- Verified result: the full backend suite of **134 tests passed, 0 skipped** against real PostgreSQL 16 (run in Docker with the .NET 8 SDK image on 12 Dec 2026, after the last backend change), and `npm run lint` and `npm run build` (inside `frontend/`) were clean. The frontend and backend were also exercised together against PostgreSQL through the real UI in the earlier full-stack verification.
 
 ## Production deployment
 
@@ -231,7 +232,7 @@ Browser ──► reverse proxy (nginx) ─┬─ /api/*  ──► ASP.NET Core
                                    └─ /*      ──► static files from dist/ (SPA fallback to index.html)
 ```
 
-The Vite proxy only exists in `npm run dev`. `npm run build` produces static files in `dist/`, and nothing in them proxies requests; `vite preview` is not a production server. The backend has no `/api` prefix and no CORS policy, so a production deployment **needs a reverse proxy** that serves `dist/`, forwards `/api/` to the API with the prefix stripped, and falls back to `index.html` for deep links such as `/students/1`. Served from a plain static host, every `/api/*` call returns 404 and screens show "Could not load branches".
+The Vite proxy only exists in `npm run dev`. `npm run build` produces static files in `dist/`, and nothing in them proxies requests; `vite preview` is not a production server. The backend has no `/api` prefix, so the recommended production deployment uses a **reverse proxy** that serves `dist/`, forwards `/api/` to the API with the prefix stripped, and falls back to `index.html` for deep links such as `/students/1`. Served from a plain static host, every `/api/*` call returns 404 and screens show "Could not load branches".
 
 ### nginx example
 

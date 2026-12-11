@@ -140,10 +140,10 @@ Branch names have no unique index, so duplicate names are prevented by the advis
 
 **Trade-off.** Reads hit the database each time. If load requires it, the first candidates would be static reference data, not balances. The leftover Redis registration and the required `ConnectionStrings__Redis` setting are scaffolding from the original setup; removing them is possible but was not done.
 
-## 13. Reverse proxy instead of CORS
+## 13. Same-origin `/api` by default, CORS for direct calls
 
-**Decision.** The backend has no CORS policy. The browser always calls a same-origin `/api` path; Vite does the forwarding in development and a reverse proxy must do it in production (see the README).
+**Decision.** The default frontend setup calls a same-origin `/api` path: Vite forwards it in development and a reverse proxy forwards it in production (see the README). The backend also has a small CORS policy (`Cors__AllowedOrigins`, default the Vite dev origins) so `VITE_API_BASE_URL` can be an absolute backend URL, as the brief requires the URL to be configurable.
 
-**Why.** It avoids cross-origin configuration and keeps one public origin.
+**Why.** Same-origin avoids cross-origin configuration and keeps one public origin; the CORS policy covers deployments that cannot proxy. Tests cover an allowed preflight and an unlisted origin.
 
-**Trade-off.** Production cannot be a plain static host; a proxy is mandatory. There is also no authentication, so access control would have to come from the deployment.
+**Trade-off.** Production still needs either a reverse proxy or a correctly set `Cors__AllowedOrigins`; a plain static host with the default `/api` path returns 404. There is no authentication, so access control would have to come from the deployment.

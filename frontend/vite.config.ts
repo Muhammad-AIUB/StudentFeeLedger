@@ -12,8 +12,8 @@ export default defineConfig(({ mode }) => {
       alias: { '@': path.resolve(import.meta.dirname, './src') },
     },
     server: {
-      // The backend has no CORS policy, so in development the browser talks to the dev server
-      // and Vite forwards /api/* to the backend (with the /api prefix removed).
+      // By default the browser talks to the dev server and Vite forwards /api/* to the backend
+      // (with the /api prefix removed), so no CORS is involved in development.
       proxy: {
         '/api': {
           target: env.VITE_DEV_PROXY_TARGET || 'http://localhost:8080',
