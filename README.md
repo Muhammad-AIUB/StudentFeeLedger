@@ -21,8 +21,9 @@ Further reading: [DECISIONS.md](DECISIONS.md) (engineering decisions and trade-o
 11. [API summary](#api-summary)
 12. [Financial rules](#financial-rules)
 13. [Testing](#testing)
-14. [Production deployment](#production-deployment)
-15. [Known limitations](#known-limitations)
+14. [Load test](#load-test)
+15. [Production deployment](#production-deployment)
+16. [Known limitations](#known-limitations)
 
 ## Features
 
@@ -71,6 +72,7 @@ Further reading: [DECISIONS.md](DECISIONS.md) (engineering decisions and trade-o
 │   │   ├── Domain/Entities/
 │   │   └── Infrastructure/Data/   DbContext, entity configurations, Migrations/
 │   └── tests/StudentFeeLedger.Api.Tests/   xUnit tests
+├── loadtest/                 Load test script (see Load test)
 ├── README.md  DECISIONS.md  AI_USAGE.md
 ```
 
@@ -222,6 +224,28 @@ dotnet test
 - **Without `SFL_TEST_POSTGRES` the integration tests are reported as skipped, not passed.** Only the pure unit tests (fee calculator) run.
 - The integration tests start two API instances against one database to exercise concurrent payments, reversals and branch creation as in a multi-instance deployment.
 - Verified result: the full backend suite of **134 tests passed, 0 skipped** against real PostgreSQL 16 (run in Docker with the .NET 8 SDK image on 12 Dec 2026, after the last backend change), and `npm run lint` and `npm run build` (inside `frontend/`) were clean. The frontend and backend were also exercised together against PostgreSQL through the real UI in the earlier full-stack verification.
+
+## Load test
+
+`loadtest/loadtest.mjs` is a dependency-free Node 18+ script that creates its own branches, programs and students and then hits a running, migrated API:
+
+```bash
+node loadtest/loadtest.mjs                      # default http://localhost:8080
+node loadtest/loadtest.mjs http://host:8080     # or pass a base URL / set BASE_URL
+```
+
+It exits non-zero if any correctness check fails. Scenarios: (1) 600 payments across 40 students and 3 branches at 50 concurrent, checking 10-digit receipts, no duplicates and gapless per-branch sequences; (2) 60 concurrent payments of ৳100 against a student who owes ৳1,000, which must produce exactly 10 accepted and 50 rejected with `422`; (3) 30 concurrent reversals of one payment, exactly one may succeed; (4) 300 concurrent reads of the student list and daily collection.
+
+Result of one run on 12 Dec 2026 (all checks passed). Setup: a laptop, the API started with `dotnet run` (Debug build, one instance) and PostgreSQL 16, both in Docker, load generator on the host:
+
+| Scenario | Requests | Concurrency | Throughput | p50 | p95 | p99 | Outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. Payments, 3 branches | 600 | 50 | 928 req/s | 42 ms | 129 ms | 188 ms | 600 × `201`, receipts unique and gapless |
+| 2. Overpayment race | 60 | 60 | 803 req/s | 53 ms | 71 ms | 73 ms | 10 × `201`, 50 × `422`, final due 0 |
+| 3. Reversal race | 30 | 30 | 827 req/s | 29 ms | 35 ms | 35 ms | 1 × `201`, 29 × `409` |
+| 4. Reads | 300 | 30 | 1302 req/s | 21 ms | 49 ms | 53 ms | 300 × `200` |
+
+These are small, single-machine numbers from a debug build; they show the locking holds under concurrency, not production capacity. The test does not use several API instances (the integration tests do) or a realistic data size.
 
 ## Production deployment
 
