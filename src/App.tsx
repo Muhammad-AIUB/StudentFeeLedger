@@ -4,6 +4,7 @@ import AdmissionPage from "@/pages/AdmissionPage"
 import DashboardPage from "@/pages/DashboardPage"
 import FeesPage from "@/pages/FeesPage"
 import NotFoundPage from "@/pages/NotFoundPage"
+import StudentDetailPage from "@/pages/StudentDetailPage"
 import StudentsPage from "@/pages/StudentsPage"
 
 export default function App() {
@@ -14,6 +15,7 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="students" element={<StudentsPage />} />
           <Route path="students/new" element={<AdmissionPage />} />
+          <Route path="students/:studentId" element={<StudentDetailPage />} />
           <Route path="fees" element={<FeesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

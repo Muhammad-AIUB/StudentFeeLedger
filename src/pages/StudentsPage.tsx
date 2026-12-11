@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import { ChevronLeft, ChevronRight, Info, Plus, Search, SearchX, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, Plus, Search, SearchX, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/EmptyState"
 import { formatBDT } from "@/features/students/format"
@@ -8,7 +8,6 @@ import {
   branches,
   mockStudents,
   programs,
-  type Student,
   type StudentPaymentStatus,
 } from "@/features/students/mockData"
 
@@ -29,8 +28,6 @@ export default function StudentsPage() {
   const [branch, setBranch] = useState("")
   const [status, setStatus] = useState("")
   const [page, setPage] = useState(1)
-  // No student-details route exists yet, so show a clear placeholder notice.
-  const [notice, setNotice] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -53,7 +50,6 @@ export default function StudentsPage() {
     setPage(1)
   }
   const clear = () => update(() => { setQuery(""); setProgram(""); setBranch(""); setStatus("") })
-  const openStudent = (s: Student) => setNotice(`Student details for ${s.name} (${s.id}) are not available yet.`)
 
   return (
     <>
@@ -73,16 +69,6 @@ export default function StudentsPage() {
           <Plus /> New Admission
         </Button>
       </div>
-
-      {notice && (
-        <div role="status" className="mb-4 flex items-center gap-2 rounded-lg border bg-accent px-3 py-2 text-sm text-accent-foreground">
-          <Info className="size-4 shrink-0" />
-          <span className="flex-1">{notice}</span>
-          <button aria-label="Dismiss" onClick={() => setNotice(null)} className="rounded p-0.5 hover:bg-background/60">
-            <X className="size-4" />
-          </button>
-        </div>
-      )}
 
       <section className="rounded-xl border bg-card shadow-sm">
         <div className="flex flex-wrap items-center gap-2 p-4">
@@ -145,9 +131,9 @@ export default function StudentsPage() {
                   <tr key={s.id} className="transition-colors hover:bg-muted/40">
                     <td className="px-5 py-3 font-mono text-xs text-muted-foreground">{s.id}</td>
                     <td className="px-3 py-3">
-                      <button onClick={() => openStudent(s)} className="text-left font-medium hover:text-primary hover:underline">
+                      <Link to={`/students/${s.id}`} className="font-medium hover:text-primary hover:underline">
                         {s.name}
-                      </button>
+                      </Link>
                       <div className="text-xs text-muted-foreground">{s.branch}</div>
                     </td>
                     <td className="px-3 py-3 tabular-nums text-muted-foreground">{s.mobile}</td>
@@ -163,7 +149,7 @@ export default function StudentsPage() {
                       </span>
                     </td>
                     <td className="px-5 py-3 text-right">
-                      <Button variant="outline" size="sm" onClick={() => openStudent(s)}>View</Button>
+                      <Button variant="outline" size="sm" render={<Link to={`/students/${s.id}`} />} nativeButton={false}>View</Button>
                     </td>
                   </tr>
                 ))}
