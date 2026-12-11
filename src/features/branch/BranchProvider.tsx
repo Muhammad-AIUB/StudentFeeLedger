@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { listBranches } from "@/api/endpoints"
 import { useApi } from "@/api/useApi"
 import { BranchContext, type BranchContextValue } from "./branchContext"
@@ -18,6 +18,15 @@ function readStored(): number | null {
 export function BranchProvider({ children }: { children: React.ReactNode }) {
   const { data, error, loading, reload } = useApi((signal) => listBranches(signal), [])
   const [selectedId, setSelectedId] = useState<number | null>(readStored)
+
+  // Pages outside BranchRequired have no retry button for the branch list, so after an outage the
+  // top-bar menu would stay on "Branches unavailable" until a full refresh. Keep retrying quietly.
+  const failed = error !== undefined && data === undefined
+  useEffect(() => {
+    if (!failed) return
+    const timer = window.setTimeout(reload, 5000)
+    return () => window.clearTimeout(timer)
+  }, [failed, reload])
 
   const select = useCallback((id: number | null) => {
     setSelectedId(id)
