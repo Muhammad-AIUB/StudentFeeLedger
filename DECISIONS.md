@@ -30,7 +30,9 @@ Each section states what the code does, the alternatives that were not taken, an
 
 **Alternatives.** An `is_deleted` or `status` column on payments (mutates the original row); negative-amount compensating payments (a second row type to reason about).
 
-**Trade-off and limit.** Immutability is enforced by the API surface and foreign keys, **not** by database triggers or privilege revocation. Someone with direct database write access could still change rows. Whether reporting past days stays stable also depends on this: a report computes the status of a payment "as of the end of the report day", so a later reversal does not rewrite an earlier day.
+**Database enforcement.** The `InitialCreate` migration also adds a `BEFORE UPDATE OR DELETE` trigger (`prevent_modification()`) on `payments`, `payment_reversals` and `student_courses` that raises an exception, so the database itself rejects edits and deletes of these rows (tested by `Payment_rows_stay_append_only_at_the_database`).
+
+**Trade-off and limit.** The triggers are not a privilege boundary: privileges are not revoked, so a database superuser or table owner could still drop or disable the triggers and then change rows. Whether reporting past days stays stable also depends on this: a report computes the status of a payment "as of the end of the report day", so a later reversal does not rewrite an earlier day.
 
 ## 4. Serializing concurrent payments
 

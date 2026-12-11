@@ -42,6 +42,6 @@ Not verified by anyone: TLS, real hosting, performance under load, and authentic
 
 - The assistant can state something plausible that is wrong. Behavior was therefore backed by tests and by running the real stack, not by trusting generated explanations.
 - Tests written by the same assistant that wrote the code can share its misunderstandings. They prove the code does what the tests describe, not that the business rules were interpreted correctly; the rules should be confirmed against the assignment.
-- The immutability of payments and reversals is enforced at the API level, not by database triggers. A generated design can look more protective than it is, so [DECISIONS.md](DECISIONS.md) states this limit explicitly.
+- The immutability of payments and reversals is enforced by the API and by database triggers, not by revoked privileges, so a database owner could still disable the triggers. A generated design can look more protective than it is, so [DECISIONS.md](DECISIONS.md) states this limit explicitly. An earlier version of these docs wrongly said there were no triggers; it was corrected against the migration.
 - Redis is registered but unused; this is leftover scaffolding, and the documentation says so rather than describing caching that does not exist.
 - The assistant's summaries can be optimistic. Claims in the documentation were checked against code, but reviewers should treat any statement that is not backed by a test or a command as unverified.

@@ -196,7 +196,7 @@ Response codes you will meet on payments: `201` created, `400` invalid input, `4
 
 **Receipt numbers.** 10 digits: a 3-digit branch prefix (100 to 999, unique per branch, assigned at branch creation) followed by a 7-digit sequence (`1000000001` is the first receipt of the branch with prefix 100). The sequence comes from a per-branch counter row incremented in the same transaction as the payment insert, so a failed transaction rolls the counter back (no gaps) and concurrent payments queue on the row lock (no duplicates). A branch can issue 9,999,999 receipts; up to 900 branches can be created.
 
-**Immutable payment and reversal records.** The API has no endpoint that updates or deletes a payment or a reversal. A mistake is corrected by recording a reversal (reason required, at most once per payment, enforced by a unique index). Immutability is enforced by the application's API surface and foreign keys with `RESTRICT`; there are no database triggers or revoked privileges that would stop someone with direct database access from editing rows.
+**Immutable payment and reversal records.** The API has no endpoint that updates or deletes a payment or a reversal. A mistake is corrected by recording a reversal (reason required, at most once per payment, enforced by a unique index). Immutability is enforced by the API surface, foreign keys with `RESTRICT`, and database triggers on `payments`, `payment_reversals` and `student_courses` that reject every `UPDATE` and `DELETE`. Privileges are not revoked, so a database owner or superuser could still disable the triggers and edit rows.
 
 **Dhaka timezone reporting.** Timestamps are stored in UTC. A report for `date=2026-12-12` covers the half-open UTC range corresponding to `2026-12-12 00:00` up to (not including) `2026-12-13 00:00` in `Asia/Dhaka`, never the server's or browser's local zone. The report response includes the zone name and the UTC bounds. A payment belongs to the Dhaka day of its `receivedAt`; a reversal belongs to the Dhaka day of when it was recorded, and to the original payment's branch.
 
@@ -261,6 +261,6 @@ server {
 
 - No authentication, users or roles; branch selection is a client-side convenience, not a security boundary.
 - No Redis caching (Redis is configured but unused).
-- Payment and reversal immutability is enforced at the API level, not by database triggers.
+- Payment and reversal immutability is enforced by the API and by database triggers, but not by revoked privileges; a database owner or superuser could disable the triggers.
 - No frontend automated tests.
 - TLS and real hosting have not been verified.
