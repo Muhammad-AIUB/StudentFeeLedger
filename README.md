@@ -229,6 +229,7 @@ dotnet test
 - `SFL_TEST_POSTGRES` must point at a PostgreSQL server where the user may `CREATE DATABASE` and `DROP DATABASE`. Each run creates a fresh database, applies the migrations, and drops it afterwards.
 - **Without `SFL_TEST_POSTGRES` the integration tests are reported as skipped, not passed.** Only the pure unit tests (fee calculator) run.
 - The integration tests start two API instances against one database to exercise concurrent payments, reversals and branch creation as in a multi-instance deployment.
+- Each API instance caps its PostgreSQL pool at 20 connections unless the connection string sets `Maximum Pool Size` itself, so several instances fit inside PostgreSQL's default `max_connections` of 100 and extra requests wait instead of failing.
 - These concurrency tests open many connections at once. PostgreSQL's default `max_connections` is 100. If another API instance or the load test is already holding connections on the same server, a few of them can fail with `500` ("too many clients already") and the tests will fail for that reason, not because of a code defect. Stop other API instances first (or raise `max_connections`) and run the suite again.
 - Verified result (12 Dec 2026, Docker with the .NET 8 SDK image, PostgreSQL 16 and Redis 7): with `SFL_TEST_REDIS` set, **138 of 138 backend tests passed, 0 skipped**; without it, 134 passed and the 4 Redis tests were skipped. `npm run lint` and `npm run build` (inside `frontend/`) were clean.
 

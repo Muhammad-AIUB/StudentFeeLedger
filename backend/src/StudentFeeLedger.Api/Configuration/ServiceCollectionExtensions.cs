@@ -26,8 +26,21 @@ public static class ServiceCollectionExtensions
             throw new InvalidOperationException(
                 "PostgreSQL is not configured. Set the ConnectionStrings__Postgres environment variable.");
 
-        services.AddDbContext<AppDbContext>(o => o.UseStudentFeeLedgerNpgsql(connectionString));
+        services.AddDbContext<AppDbContext>(o => o.UseStudentFeeLedgerNpgsql(WithBoundedPool(connectionString)));
         return services;
+    }
+
+    /// <summary>
+    /// Npgsql's default pool is 100 connections per instance, which is PostgreSQL's whole default max_connections.
+    /// With several instances that causes "too many clients" 500s under load. Unless the connection string sets its own
+    /// pool size, cap it at 20 per instance: extra requests wait for a free connection instead of failing.
+    /// </summary>
+    internal static string WithBoundedPool(string connectionString)
+    {
+        if (System.Text.RegularExpressions.Regex.IsMatch(connectionString, @"(Maximum|Max)\s*Pool\s*Size",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            return connectionString;
+        return connectionString.TrimEnd().TrimEnd(';') + ";Maximum Pool Size=20";
     }
 
     /// <summary>
