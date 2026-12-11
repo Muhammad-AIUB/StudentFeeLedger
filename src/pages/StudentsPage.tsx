@@ -1,15 +1,13 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { ChevronLeft, ChevronRight, Plus, Search, SearchX, X } from "lucide-react"
+import { listStudents } from "@/api/endpoints"
+import { useApi } from "@/api/useApi"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/EmptyState"
+import { ErrorView, LoadingView } from "@/components/StatusViews"
 import { formatBDT } from "@/features/students/format"
-import {
-  branches,
-  mockStudents,
-  programs,
-  type StudentPaymentStatus,
-} from "@/features/students/mockData"
+import { paymentStatus, type StudentPaymentStatus } from "@/features/students/ledger"
 
 const PAGE_SIZE = 10
 
@@ -24,23 +22,34 @@ const selectCls =
 
 export default function StudentsPage() {
   const [query, setQuery] = useState("")
+  const [search, setSearch] = useState("") // debounced copy of `query`, sent to the backend as ?search=
   const [program, setProgram] = useState("")
-  const [branch, setBranch] = useState("")
   const [status, setStatus] = useState("")
   const [page, setPage] = useState(1)
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return mockStudents.filter(
-      (s) =>
-        (!q || s.name.toLowerCase().includes(q) || s.mobile.includes(q.replace(/[\s-]/g, ""))) &&
-        (!program || s.program === program) &&
-        (!branch || s.branch === branch) &&
-        (!status || s.status === status),
-    )
-  }, [query, program, branch, status])
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch(query.trim())
+      setPage(1)
+    }, 300)
+    return () => clearTimeout(t)
+  }, [query])
 
-  const hasFilters = Boolean(query || program || branch || status)
+  // Search (name or mobile) is done by the backend. Program and status are NOT supported server-side,
+  // so they narrow the already-loaded search results in the browser.
+  const students = useApi((signal) => listStudents(search, signal), [search])
+  const all = useMemo(() => students.data ?? [], [students.data])
+  const programs = useMemo(() => [...new Set(all.map((s) => s.programName))].sort(), [all])
+
+  const filtered = useMemo(
+    () =>
+      all.filter(
+        (s) => (!program || s.programName === program) && (!status || paymentStatus(s.totalPaid, s.due) === status),
+      ),
+    [all, program, status],
+  )
+
+  const hasFilters = Boolean(query || program || status)
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const current = Math.min(page, pageCount)
   const rows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
@@ -49,7 +58,7 @@ export default function StudentsPage() {
     fn()
     setPage(1)
   }
-  const clear = () => update(() => { setQuery(""); setProgram(""); setBranch(""); setStatus("") })
+  const clear = () => update(() => { setQuery(""); setSearch(""); setProgram(""); setStatus("") })
 
   return (
     <>
@@ -58,7 +67,7 @@ export default function StudentsPage() {
           <div className="flex items-center gap-3">
             <h2 className="text-2xl font-semibold tracking-tight">Students</h2>
             <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
-              {mockStudents.length} total
+              {students.data ? `${all.length} ${search ? "found" : "total"}` : "…"}
             </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -87,10 +96,6 @@ export default function StudentsPage() {
             <option value="">All programs</option>
             {programs.map((p) => <option key={p}>{p}</option>)}
           </select>
-          <select aria-label="Branch" className={selectCls} value={branch} onChange={(e) => update(() => setBranch(e.target.value))}>
-            <option value="">All branches</option>
-            {branches.map((b) => <option key={b}>{b}</option>)}
-          </select>
           <select aria-label="Payment status" className={selectCls} value={status} onChange={(e) => update(() => setStatus(e.target.value))}>
             <option value="">All statuses</option>
             <option value="paid">Paid</option>
@@ -102,12 +107,20 @@ export default function StudentsPage() {
           </Button>
         </div>
 
-        {rows.length === 0 ? (
+        <p className="px-4 pb-3 text-xs text-muted-foreground">
+          Search runs on the server (name or mobile). Program and payment-status filters narrow the loaded results.
+        </p>
+
+        {students.loading && !students.data ? (
+          <div className="border-t p-4"><LoadingView label="Loading students…" /></div>
+        ) : students.error && !students.data ? (
+          <div className="border-t p-4"><ErrorView title="Could not load students" message={students.error.message} onRetry={students.reload} /></div>
+        ) : rows.length === 0 ? (
           <div className="border-t p-4">
             <EmptyState
               icon={SearchX}
-              title="No students found"
-              description="No records match your search or filters. Try adjusting them or clear all filters."
+              title={hasFilters ? "No students found" : "No students yet"}
+              description={hasFilters ? "No records match your search or filters. Try adjusting them or clear all filters." : "Admitted students will appear here."}
             />
           </div>
         ) : (
@@ -129,23 +142,22 @@ export default function StudentsPage() {
               <tbody className="divide-y">
                 {rows.map((s) => (
                   <tr key={s.id} className="transition-colors hover:bg-muted/40">
-                    <td className="px-5 py-3 font-mono text-xs text-muted-foreground">{s.id}</td>
+                    <td className="px-5 py-3 font-mono text-xs text-muted-foreground">{s.studentCode}</td>
                     <td className="px-3 py-3">
                       <Link to={`/students/${s.id}`} className="font-medium hover:text-primary hover:underline">
                         {s.name}
                       </Link>
-                      <div className="text-xs text-muted-foreground">{s.branch}</div>
                     </td>
                     <td className="px-3 py-3 tabular-nums text-muted-foreground">{s.mobile}</td>
-                    <td className="px-3 py-3 text-muted-foreground">{s.program}</td>
+                    <td className="px-3 py-3 text-muted-foreground">{s.programName}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{formatBDT(s.totalPayable)}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{formatBDT(s.totalPaid)}</td>
                     <td className={`px-3 py-3 text-right font-medium tabular-nums ${s.due > 0 ? "text-rose-700" : "text-muted-foreground"}`}>
                       {formatBDT(s.due)}
                     </td>
                     <td className="px-3 py-3">
-                      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${statusStyle[s.status].cls}`}>
-                        {statusStyle[s.status].label}
+                      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${statusStyle[paymentStatus(s.totalPaid, s.due)].cls}`}>
+                        {statusStyle[paymentStatus(s.totalPaid, s.due)].label}
                       </span>
                     </td>
                     <td className="px-5 py-3 text-right">
@@ -158,7 +170,7 @@ export default function StudentsPage() {
           </div>
         )}
 
-        {filtered.length > 0 && (
+        {students.data && filtered.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3 text-sm text-muted-foreground">
             <span>
               Showing {(current - 1) * PAGE_SIZE + 1}–{Math.min(current * PAGE_SIZE, filtered.length)} of {filtered.length} students

@@ -1,7 +1,8 @@
-import type { Course } from "./mockData"
+// Client-side PREVIEW only (live summary while filling the form). The backend recalculates fee, discount and
+// payable when the admission is saved, and its values are the ones stored and shown afterwards.
 
-export const totalCourseFee = (courses: Pick<Course, "fee">[]): number =>
-  courses.reduce((sum, c) => sum + c.fee, 0)
+export const totalCourseFee = (courses: { currentFee: number }[]): number =>
+  courses.reduce((sum, c) => sum + c.currentFee, 0)
 
 /**
  * Round(totalFee × percent / 100), with exact .5 rounding upward.

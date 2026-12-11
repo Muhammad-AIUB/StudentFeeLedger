@@ -1,5 +1,4 @@
 import { Dialog } from "@base-ui/react/dialog"
-import { Info } from "lucide-react"
 
 export const inputCls =
   "h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20"
@@ -28,15 +27,6 @@ export function DialogShell({
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
-  )
-}
-
-export function DemoNote() {
-  return (
-    <p className="mt-4 flex items-start gap-2 rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
-      <Info className="mt-0.5 size-3.5 shrink-0" />
-      Demo only. This change lives in your browser session and is not saved to any server.
-    </p>
   )
 }
 

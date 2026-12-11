@@ -2,14 +2,17 @@ import { Receipt, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/EmptyState"
 import { formatBDT, formatDateTime } from "../format"
-import type { Payment } from "../ledger"
+import type { StudentPayment, StudentReversal } from "@/api/types"
 
 interface Props {
-  payments: Payment[]
-  onReverse: (p: Payment) => void
+  payments: StudentPayment[]
+  reversals: StudentReversal[]
+  onReverse: (p: StudentPayment) => void
 }
 
-export function PaymentLedger({ payments, onReverse }: Props) {
+export function PaymentLedger({ payments: unsorted, reversals, onReverse }: Props) {
+  const payments = [...unsorted].sort((a, b) => b.receivedAt.localeCompare(a.receivedAt) || b.id - a.id)
+  const reversalOf = new Map(reversals.map((r) => [r.paymentId, r]))
   return (
     <section className="rounded-xl border bg-card shadow-sm">
       <div className="px-5 py-4">
@@ -30,35 +33,34 @@ export function PaymentLedger({ payments, onReverse }: Props) {
                 <th className="px-5 py-2.5 font-medium">Receipt No.</th>
                 <th className="px-3 py-2.5 text-right font-medium">Amount</th>
                 <th className="px-3 py-2.5 font-medium">Received At</th>
-                <th className="px-3 py-2.5 font-medium">Branch</th>
                 <th className="px-3 py-2.5 font-medium">Status</th>
                 <th className="px-5 py-2.5 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y">
-              {payments.map((p) => (
-                <tr key={p.id} className={p.reversal ? "bg-rose-50/40 align-top" : "align-top"}>
+              {payments.map((p) => {
+                const reversal = reversalOf.get(p.id)
+                return (
+                <tr key={p.id} className={p.isReversed ? "bg-rose-50/40 align-top" : "align-top"}>
                   <td className="px-5 py-3">
-                    <span className="font-mono text-xs">{p.receiptNo}</span>
-                    {p.demo && (
-                      <span className="ml-2 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium uppercase text-blue-700">
-                        Demo
-                      </span>
-                    )}
+                    <span className="font-mono text-xs">{p.receiptNumber}</span>
                   </td>
                   <td className="px-3 py-3 text-right font-medium tabular-nums">{formatBDT(p.amount)}</td>
                   <td className="px-3 py-3 text-muted-foreground">{formatDateTime(p.receivedAt)}</td>
-                  <td className="px-3 py-3 text-muted-foreground">{p.branch}</td>
                   <td className="px-3 py-3">
-                    {p.reversal ? (
+                    {p.isReversed ? (
                       <div>
                         <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/20">
                           Reversed
                         </span>
-                        <p className="mt-1.5 text-xs text-muted-foreground">
-                          Reversed on {formatDateTime(p.reversal.at)}
-                        </p>
-                        <p className="max-w-64 text-xs text-muted-foreground">Reason: {p.reversal.reason}</p>
+                        {reversal && (
+                          <>
+                            <p className="mt-1.5 text-xs text-muted-foreground">
+                              Reversed on {formatDateTime(reversal.reversedAt)}
+                            </p>
+                            <p className="max-w-64 text-xs text-muted-foreground">Reason: {reversal.reason}</p>
+                          </>
+                        )}
                       </div>
                     ) : (
                       <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
@@ -67,7 +69,7 @@ export function PaymentLedger({ payments, onReverse }: Props) {
                     )}
                   </td>
                   <td className="px-5 py-3 text-right">
-                    {p.reversal ? (
+                    {p.isReversed ? (
                       <span className="text-xs text-muted-foreground">Already reversed</span>
                     ) : (
                       <Button variant="outline" size="sm" onClick={() => onReverse(p)}>
@@ -76,7 +78,8 @@ export function PaymentLedger({ payments, onReverse }: Props) {
                     )}
                   </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>

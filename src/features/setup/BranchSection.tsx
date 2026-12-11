@@ -1,18 +1,23 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Building2, Plus, X } from "lucide-react"
+import { ApiError, errorMessage } from "@/api/client"
+import type { Branch, CreateBranchRequest } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/EmptyState"
+import { InlineError } from "@/components/StatusViews"
 import { Field, SuccessBanner, inputCls } from "./ui"
 import { validateBranch, type BranchErrors } from "./validation"
-import type { SetupBranch } from "./mockData"
 
 export function BranchSection({ branches, onCreate }: {
-  branches: SetupBranch[]
-  onCreate: (b: Omit<SetupBranch, "id">) => void
+  branches: Branch[]
+  onCreate: (b: CreateBranchRequest) => Promise<void>
 }) {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ name: "", code: "", city: "" })
   const [errors, setErrors] = useState<BranchErrors>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+  const inFlight = useRef(false)
   const [success, setSuccess] = useState<string | null>(null)
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -21,18 +26,37 @@ export function BranchSection({ branches, onCreate }: {
   const close = () => {
     setOpen(false)
     setErrors({})
+    setFormError(null)
     setForm({ name: "", code: "", city: "" })
   }
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const errs = validateBranch(form, branches)
+    if (inFlight.current) return
+    const errs = validateBranch(form)
     setErrors(errs)
+    setFormError(null)
     if (Object.keys(errs).length > 0) return
     const clean = { name: form.name.trim(), code: form.code.trim().toUpperCase(), city: form.city.trim() }
-    onCreate(clean)
-    setSuccess(`Branch "${clean.name}" was created.`)
-    close()
+    inFlight.current = true
+    setPending(true)
+    try {
+      await onCreate(clean)
+      setSuccess(`Branch "${clean.name}" was created.`)
+      close()
+    } catch (err) {
+      if (err instanceof ApiError && err.hasFieldErrors) {
+        setErrors({ name: err.field("name"), code: err.field("code"), city: err.field("city") })
+      } else if (err instanceof ApiError && err.status === 409) {
+        // Duplicate: the title says which field collided.
+        setErrors(/code/i.test(err.message) ? { code: err.message } : { name: err.message })
+      } else {
+        setFormError(errorMessage(err))
+      }
+    } finally {
+      inFlight.current = false
+      setPending(false)
+    }
   }
 
   return (
@@ -64,9 +88,10 @@ export function BranchSection({ branches, onCreate }: {
               <input id="br-city" className={inputCls} value={form.city} onChange={set("city")} aria-invalid={!!errors.city} placeholder="e.g. Sylhet" />
             </Field>
           </div>
+          <div className="mt-4"><InlineError message={formError} /></div>
           <div className="mt-4 flex gap-2">
-            <Button type="submit" size="lg">Save Branch</Button>
-            <Button type="button" variant="outline" size="lg" onClick={close}><X /> Cancel</Button>
+            <Button type="submit" size="lg" disabled={pending}>{pending ? "Saving…" : "Save Branch"}</Button>
+            <Button type="button" variant="outline" size="lg" onClick={close} disabled={pending}><X /> Cancel</Button>
           </div>
         </form>
       )}

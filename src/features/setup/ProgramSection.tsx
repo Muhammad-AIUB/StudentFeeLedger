@@ -1,9 +1,11 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { BookOpen, Plus, Trash2, X } from "lucide-react"
+import { ApiError, errorMessage } from "@/api/client"
+import type { CreateProgramRequest, Program } from "@/api/types"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/EmptyState"
+import { InlineError } from "@/components/StatusViews"
 import { formatBDT } from "@/features/students/format"
-import type { AdmissionProgram } from "@/features/admission/mockData"
 import { Field, SuccessBanner, inputCls } from "./ui"
 import { hasProgramErrors, validateProgram, type CourseDraft, type ProgramErrors } from "./validation"
 
@@ -12,8 +14,8 @@ const blankCourse = (): CourseDraft => ({ key: `d${++keySeq}`, name: "", fee: ""
 const noErrors: ProgramErrors = { rows: {} }
 
 export function ProgramSection({ programs, onCreate }: {
-  programs: AdmissionProgram[]
-  onCreate: (name: string, courses: { name: string; fee: number }[]) => void
+  programs: Program[]
+  onCreate: (req: CreateProgramRequest) => Promise<void>
 }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
@@ -21,6 +23,9 @@ export function ProgramSection({ programs, onCreate }: {
   const [errors, setErrors] = useState<ProgramErrors>(noErrors)
   const [success, setSuccess] = useState<string | null>(null)
   const [highlight, setHighlight] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+  const inFlight = useRef(false)
 
   const update = (key: string, patch: Partial<CourseDraft>) =>
     setCourses((cs) => cs.map((c) => (c.key === key ? { ...c, ...patch } : c)))
@@ -30,18 +35,44 @@ export function ProgramSection({ programs, onCreate }: {
     setName("")
     setCourses([blankCourse()])
     setErrors(noErrors)
+    setFormError(null)
   }
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const errs = validateProgram(name, courses, programs.map((p) => p.name))
+    if (inFlight.current) return
+    const errs = validateProgram(name, courses)
     setErrors(errs)
+    setFormError(null)
     if (hasProgramErrors(errs)) return
     const clean = name.trim()
-    onCreate(clean, courses.map((c) => ({ name: c.name.trim(), fee: Number(c.fee) })))
-    setSuccess(`Program "${clean}" was created with ${courses.length} course${courses.length === 1 ? "" : "s"}.`)
-    setHighlight(clean)
-    close()
+    inFlight.current = true
+    setPending(true)
+    try {
+      await onCreate({ name: clean, courses: courses.map((c) => ({ name: c.name.trim(), currentFee: Number(c.fee) })) })
+      setSuccess(`Program "${clean}" was created with ${courses.length} course${courses.length === 1 ? "" : "s"}.`)
+      setHighlight(clean)
+      close()
+    } catch (err) {
+      if (err instanceof ApiError && err.hasFieldErrors) {
+        // Backend keys look like "name", "courses" and "courses[2].currentFee".
+        const next: ProgramErrors = { name: err.field("name"), courses: err.field("courses"), rows: {} }
+        courses.forEach((c, i) => {
+          const rowName = err.field(`courses[${i}].name`)
+          const rowFee = err.field(`courses[${i}].currentFee`)
+          if (rowName || rowFee) next.rows[c.key] = { name: rowName, fee: rowFee }
+        })
+        setErrors(next)
+        if (!hasProgramErrors(next)) setFormError(err.message)
+      } else if (err instanceof ApiError && err.status === 409) {
+        setErrors({ name: err.message, rows: {} })
+      } else {
+        setFormError(errorMessage(err))
+      }
+    } finally {
+      inFlight.current = false
+      setPending(false)
+    }
   }
 
   return (
@@ -92,9 +123,10 @@ export function ProgramSection({ programs, onCreate }: {
             <Plus /> Add course
           </Button>
 
+          <div className="mt-4"><InlineError message={formError} /></div>
           <div className="mt-5 flex gap-2">
-            <Button type="submit" size="lg">Save Program</Button>
-            <Button type="button" variant="outline" size="lg" onClick={close}><X /> Cancel</Button>
+            <Button type="submit" size="lg" disabled={pending}>{pending ? "Saving…" : "Save Program"}</Button>
+            <Button type="button" variant="outline" size="lg" onClick={close} disabled={pending}><X /> Cancel</Button>
           </div>
         </form>
       )}
@@ -115,7 +147,7 @@ export function ProgramSection({ programs, onCreate }: {
                 {p.courses.map((c) => (
                   <li key={c.id} className="flex items-center justify-between gap-3 py-1.5">
                     <span>{c.name}</span>
-                    <span className="font-medium tabular-nums">{formatBDT(c.fee)}</span>
+                    <span className="font-medium tabular-nums">{formatBDT(c.currentFee)}</span>
                   </li>
                 ))}
               </ul>

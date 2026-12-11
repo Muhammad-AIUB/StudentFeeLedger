@@ -1,4 +1,4 @@
-import type { StudentPaymentStatus } from "../mockData"
+import type { StudentPaymentStatus } from "../ledger"
 
 const styles: Record<StudentPaymentStatus, { label: string; cls: string }> = {
   paid: { label: "Paid", cls: "bg-emerald-50 text-emerald-700 ring-emerald-600/20" },

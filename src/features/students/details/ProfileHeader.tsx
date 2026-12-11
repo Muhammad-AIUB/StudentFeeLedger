@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom"
 import { ArrowLeft, Building2, CalendarDays, GraduationCap, Phone } from "lucide-react"
 import { formatDate } from "../format"
-import type { StudentPaymentStatus } from "../mockData"
+import type { StudentPaymentStatus } from "../ledger"
 import { StatusBadge } from "./statusBadges"
 
 interface Props {
@@ -19,7 +19,7 @@ export function ProfileHeader({ name, id, mobile, program, branch, admissionDate
   const facts = [
     { icon: Phone, label: "Mobile", value: mobile },
     { icon: GraduationCap, label: "Program", value: program },
-    { icon: Building2, label: "Branch", value: branch },
+    { icon: Building2, label: "Admission branch", value: branch },
     { icon: CalendarDays, label: "Admission date", value: formatDate(admissionDate) },
   ]
   return (

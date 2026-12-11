@@ -21,14 +21,11 @@ export interface BranchInput {
 }
 export type BranchErrors = Partial<Record<keyof BranchInput, string>>
 
-export function validateBranch(input: BranchInput, existing: BranchInput[]): BranchErrors {
+// Duplicate names/codes are decided by the backend (it is authoritative and race-safe).
+export function validateBranch(input: BranchInput): BranchErrors {
   const errors: BranchErrors = {}
   if (!input.name.trim()) errors.name = "Branch name is required."
-  else if (existing.some((b) => sameName(b.name, input.name)))
-    errors.name = "A branch with this name already exists."
   if (!input.code.trim()) errors.code = "Branch code is required."
-  else if (existing.some((b) => sameName(b.code, input.code)))
-    errors.code = "A branch with this code already exists."
   if (!input.city.trim()) errors.city = "City / location is required."
   return errors
 }
@@ -45,15 +42,9 @@ export interface ProgramErrors {
   rows: Record<string, { name?: string; fee?: string }>
 }
 
-export function validateProgram(
-  name: string,
-  courses: CourseDraft[],
-  existingProgramNames: string[],
-): ProgramErrors {
+export function validateProgram(name: string, courses: CourseDraft[]): ProgramErrors {
   const errors: ProgramErrors = { rows: {} }
   if (!name.trim()) errors.name = "Program name is required."
-  else if (existingProgramNames.some((n) => sameName(n, name)))
-    errors.name = "A program with this name already exists."
   if (courses.length === 0) errors.courses = "Add at least one course."
   courses.forEach((c, i) => {
     const row: { name?: string; fee?: string } = {}

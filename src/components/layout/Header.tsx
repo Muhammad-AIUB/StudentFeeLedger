@@ -1,6 +1,7 @@
 import { Menu } from "lucide-react"
 import { useLocation } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import { BranchSelect } from "@/features/branch/BranchSelect"
 import { navItems } from "./nav"
 
 export function Header({ onMenuClick }: { onMenuClick: () => void }) {
@@ -21,6 +22,7 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
         <Menu />
       </Button>
       <h1 className="text-base font-semibold tracking-tight">{title}</h1>
+      <BranchSelect />
     </header>
   )
 }

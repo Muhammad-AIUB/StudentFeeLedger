@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -12,38 +12,37 @@ import {
   Scale,
   Undo2,
 } from "lucide-react"
+import { getCollectionReport } from "@/api/endpoints"
+import { useApi } from "@/api/useApi"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/EmptyState"
 import { PageHeader } from "@/components/PageHeader"
-import { formatBDT } from "@/features/students/format"
-import { collectionBranches, mockPayments, mockReversals } from "@/features/collection/mockData"
-import {
-  buildDailyEntries,
-  formatDhakaDateTime,
-  formatDhakaDay,
-  summarize,
-  todayInDhaka,
-} from "@/features/collection/report"
+import { BranchRequired, ErrorView, LoadingView } from "@/components/StatusViews"
+import { formatBDT, formatDateTime, formatDhakaDay, todayInDhaka } from "@/features/students/format"
 
 const PAGE_SIZE = 8
 
 const inputCls =
   "h-9 rounded-lg border bg-background px-2.5 text-sm outline-none transition-colors hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 
-const branchName = (id: string) => collectionBranches.find((b) => b.id === id)?.name ?? id
-
 export default function DailyCollectionPage() {
-  // Draft values live in the form; applied values drive the report.
-  const [draftBranch, setDraftBranch] = useState("")
+  return (
+    <>
+      <PageHeader title="Daily Collection" description="Monitor branch-wise daily payments and reversals." />
+      <BranchRequired>{(branch) => <Report branch={branch} />}</BranchRequired>
+    </>
+  )
+}
+
+function Report({ branch }: { branch: { id: number; name: string } }) {
+  // Draft value lives in the form; the applied date drives the report. The branch is the global cashier branch.
   const [draftDate, setDraftDate] = useState(todayInDhaka)
-  const [applied, setApplied] = useState({ branch: "", date: draftDate })
+  const [date, setDate] = useState(draftDate)
   const [page, setPage] = useState(1)
 
-  const entries = useMemo(
-    () => buildDailyEntries(mockPayments, mockReversals, applied.date, applied.branch),
-    [applied],
-  )
-  const summary = useMemo(() => summarize(entries), [entries])
+  const report = useApi((signal) => getCollectionReport(branch.id, date, signal), [branch.id, date])
+  const entries = report.data?.transactions ?? []
+  const summary = report.data?.summary
 
   const pageCount = Math.max(1, Math.ceil(entries.length / PAGE_SIZE))
   const current = Math.min(page, pageCount)
@@ -51,30 +50,28 @@ export default function DailyCollectionPage() {
 
   const apply = () => {
     if (!draftDate) return
-    setApplied({ branch: draftBranch, date: draftDate })
+    setDate(draftDate)
     setPage(1)
   }
   const today = () => {
     const t = todayInDhaka()
     setDraftDate(t)
-    setApplied({ branch: draftBranch, date: t })
+    setDate(t)
     setPage(1)
   }
-  const dirty = draftBranch !== applied.branch || draftDate !== applied.date
-  const branchLabel = applied.branch ? branchName(applied.branch) : "All branches"
+  const dirty = draftDate !== date
+  const branchLabel = branch.name
 
   const cards = [
-    { title: "Total Payments Received", value: formatBDT(summary.totalPayments), note: "Money received on this date", icon: ArrowDownLeft, tone: "bg-emerald-50 text-emerald-600", valueCls: "" },
-    { title: "Total Reversed", value: `− ${formatBDT(summary.totalReversed)}`, note: "Payments reversed on this date", icon: Undo2, tone: "bg-rose-50 text-rose-600", valueCls: "text-rose-700" },
-    { title: "Net Collection", value: formatBDT(summary.net), note: "Payments received − reversed", icon: Scale, tone: "bg-indigo-50 text-indigo-600", valueCls: "" },
-    { title: "Transactions", value: String(summary.transactionCount), note: "Payments and reversals", icon: ListChecks, tone: "bg-blue-50 text-blue-600", valueCls: "" },
+    { title: "Total Payments Received", value: summary ? formatBDT(summary.totalPaymentsReceived) : "—", note: "Money received on this date", icon: ArrowDownLeft, tone: "bg-emerald-50 text-emerald-600", valueCls: "" },
+    { title: "Total Reversed", value: summary ? `− ${formatBDT(summary.totalReversed)}` : "—", note: "Payments reversed on this date", icon: Undo2, tone: "bg-rose-50 text-rose-600", valueCls: "text-rose-700" },
+    { title: "Net Collection", value: summary ? formatBDT(summary.netCollection) : "—", note: "Payments received − reversed", icon: Scale, tone: "bg-indigo-50 text-indigo-600", valueCls: "" },
+    { title: "Transactions", value: summary ? String(summary.transactionCount) : "—", note: "Payments and reversals", icon: ListChecks, tone: "bg-blue-50 text-blue-600", valueCls: "" },
   ]
 
   return (
     <>
-      <PageHeader title="Daily Collection" description="Monitor branch-wise daily payments and reversals." />
-
-      <div className="-mt-3 mb-5 flex flex-wrap gap-2 text-sm">
+      <div className="mb-5 flex flex-wrap gap-2 text-sm">
         <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 shadow-xs">
           <Building2 className="size-3.5 text-muted-foreground" />
           <span className="text-muted-foreground">Branch:</span>
@@ -83,7 +80,7 @@ export default function DailyCollectionPage() {
         <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 shadow-xs">
           <CalendarDays className="size-3.5 text-muted-foreground" />
           <span className="text-muted-foreground">Report date:</span>
-          <span className="font-medium">{formatDhakaDay(applied.date)}</span>
+          <span className="font-medium">{formatDhakaDay(date)}</span>
           <span className="text-xs text-muted-foreground">(Asia/Dhaka)</span>
         </span>
       </div>
@@ -95,15 +92,6 @@ export default function DailyCollectionPage() {
           apply()
         }}
       >
-        <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">
-          Branch
-          <select className={`${inputCls} min-w-48 text-foreground`} value={draftBranch} onChange={(e) => setDraftBranch(e.target.value)}>
-            <option value="">All branches</option>
-            {collectionBranches.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
-        </label>
         <label className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground">
           Report date (Bangladesh)
           <input type="date" required className={`${inputCls} text-foreground`} value={draftDate} onChange={(e) => setDraftDate(e.target.value)} />
@@ -135,12 +123,16 @@ export default function DailyCollectionPage() {
             Reversals are listed on the day they happen, under the original payment's branch. The original payment stays on its own day.
           </p>
         </div>
-        {entries.length === 0 ? (
+        {report.loading && !report.data ? (
+          <div className="border-t p-4"><LoadingView label="Loading report…" /></div>
+        ) : report.error && !report.data ? (
+          <div className="border-t p-4"><ErrorView title="Could not load the collection report" message={report.error.message} onRetry={report.reload} /></div>
+        ) : entries.length === 0 ? (
           <div className="border-t p-4">
             <EmptyState
               icon={Banknote}
               title="No transactions for this selection"
-              description={`No payments or reversals for ${branchLabel} on ${formatDhakaDay(applied.date)}. Try another date or branch.`}
+              description={`No payments or reversals for ${branchLabel} on ${formatDhakaDay(date)}. Try another date or branch.`}
             />
           </div>
         ) : (
@@ -159,29 +151,33 @@ export default function DailyCollectionPage() {
               </thead>
               <tbody className="divide-y">
                 {rows.map((e) => {
-                  const rev = e.type === "reversal"
+                  const rev = e.type === "Reversal"
                   return (
-                    <tr key={e.key} className={`align-top ${rev ? "bg-rose-50/40" : ""}`}>
+                    <tr key={`${e.type}-${e.receiptNumber}-${e.transactionAt}`} className={`align-top ${rev ? "bg-rose-50/40" : ""}`}>
                       <td className="px-5 py-3">
                         <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${rev ? "bg-rose-50 text-rose-700 ring-rose-600/20" : "bg-emerald-50 text-emerald-700 ring-emerald-600/20"}`}>
                           {rev ? <ArrowUpRight className="size-3" /> : <ArrowDownLeft className="size-3" />}
                           {rev ? "Reversal" : "Payment"}
                         </span>
                       </td>
-                      <td className="px-3 py-3"><span className="font-mono text-xs">{e.receiptNo}</span></td>
-                      <td className="px-3 py-3 font-medium">{e.studentName}</td>
+                      <td className="px-3 py-3"><span className="font-mono text-xs">{e.receiptNumber}</span></td>
+                      <td className="px-3 py-3 font-medium">{e.studentName} <span className="font-mono text-xs font-normal text-muted-foreground">{e.studentCode}</span></td>
                       <td className={`px-3 py-3 text-right font-medium tabular-nums ${rev ? "text-rose-700" : "text-emerald-700"}`}>
                         {rev ? "− " : "+ "}{formatBDT(e.amount)}
                       </td>
-                      <td className="px-3 py-3 text-muted-foreground">{formatDhakaDateTime(e.at)}</td>
-                      <td className="px-3 py-3 text-muted-foreground">{branchName(e.branchId)}</td>
+                      <td className="px-3 py-3 text-muted-foreground">{formatDateTime(e.transactionAt)}</td>
+                      <td className="px-3 py-3 text-muted-foreground">{e.branchName}</td>
                       <td className="px-5 py-3">
                         {rev ? (
                           <div>
                             <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/20">Reversed</span>
-                            <p className="mt-1.5 max-w-64 text-xs text-muted-foreground">Reason: {e.reason}</p>
-                            <p className="text-xs text-muted-foreground">Original payment: {formatDhakaDateTime(e.originalReceivedAt!)}</p>
+                            <p className="mt-1.5 max-w-64 text-xs text-muted-foreground">Reason: {e.reversalReason}</p>
+                            {e.originalPaymentAt && <p className="text-xs text-muted-foreground">Original payment: {formatDateTime(e.originalPaymentAt)}</p>}
                           </div>
+                        ) : e.status === "Reversed" ? (
+                          <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/20" title="Reversed by the end of this report day">
+                            Reversed
+                          </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
                             <ReceiptText className="size-3" /> Received
@@ -211,7 +207,6 @@ export default function DailyCollectionPage() {
             </div>
           </div>
         )}
-        <p className="border-t px-5 py-3 text-xs text-muted-foreground">Sample data for UI development only.</p>
       </section>
     </>
   )

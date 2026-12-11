@@ -1,11 +1,13 @@
 import { useState } from "react"
 import { BookOpen, Building2, Coins, type LucideIcon } from "lucide-react"
 import { PageHeader } from "@/components/PageHeader"
+import { createBranch, createProgram, listPrograms, updateCourseFee } from "@/api/endpoints"
+import { useApi } from "@/api/useApi"
+import { ErrorView, LoadingView } from "@/components/StatusViews"
+import { useBranch } from "@/features/branch/branchContext"
 import { BranchSection } from "@/features/setup/BranchSection"
 import { FeeSection } from "@/features/setup/FeeSection"
 import { ProgramSection } from "@/features/setup/ProgramSection"
-import { initialBranches, initialPrograms, type SetupBranch } from "@/features/setup/mockData"
-import type { AdmissionProgram } from "@/features/admission/mockData"
 import { cn } from "@/lib/utils"
 
 type Tab = "branches" | "programs" | "fees"
@@ -15,14 +17,10 @@ const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: "fees", label: "Course Fees", icon: Coins },
 ]
 
-let idSeq = 0
-const newId = (prefix: string) => `${prefix}-new-${++idSeq}`
-
-// Local state only: nothing is persisted and no student data is touched.
 export default function SetupPage() {
   const [tab, setTab] = useState<Tab>("branches")
-  const [branches, setBranches] = useState<SetupBranch[]>(initialBranches)
-  const [programs, setPrograms] = useState<AdmissionProgram[]>(initialPrograms)
+  const branchCtx = useBranch()
+  const programs = useApi((signal) => listPrograms(signal), [])
 
   return (
     <>
@@ -46,32 +44,43 @@ export default function SetupPage() {
         ))}
       </div>
 
-      {tab === "branches" && (
-        <BranchSection branches={branches} onCreate={(b) => setBranches((bs) => [...bs, { ...b, id: newId("br") }])} />
-      )}
-      {tab === "programs" && (
-        <ProgramSection
-          programs={programs}
-          onCreate={(name, courses) =>
-            setPrograms((ps) => [
-              ...ps,
-              { id: newId("pg"), name, courses: courses.map((c) => ({ ...c, id: newId("c") })) },
-            ])
-          }
-        />
-      )}
-      {tab === "fees" && (
-        <FeeSection
-          programs={programs}
-          onUpdate={(pid, cid, fee) =>
-            setPrograms((ps) =>
-              ps.map((p) =>
-                p.id !== pid ? p : { ...p, courses: p.courses.map((c) => (c.id === cid ? { ...c, fee } : c)) },
-              ),
-            )
-          }
-        />
-      )}
+      {tab === "branches" &&
+        (branchCtx.loading && branchCtx.branches.length === 0 ? (
+          <LoadingView label="Loading branches…" />
+        ) : branchCtx.error && branchCtx.branches.length === 0 ? (
+          <ErrorView title="Could not load branches" message={branchCtx.error} onRetry={branchCtx.reload} />
+        ) : (
+          <BranchSection
+            branches={branchCtx.branches}
+            onCreate={async (b) => {
+              await createBranch(b)
+              branchCtx.reload() // refreshes the top-bar branch selector too
+            }}
+          />
+        ))}
+
+      {tab !== "branches" &&
+        (programs.loading && !programs.data ? (
+          <LoadingView label="Loading programs…" />
+        ) : programs.error && !programs.data ? (
+          <ErrorView title="Could not load programs" message={programs.error.message} onRetry={programs.reload} />
+        ) : tab === "programs" ? (
+          <ProgramSection
+            programs={programs.data ?? []}
+            onCreate={async (req) => {
+              await createProgram(req)
+              programs.reload()
+            }}
+          />
+        ) : (
+          <FeeSection
+            programs={programs.data ?? []}
+            onUpdate={async (courseId, fee) => {
+              await updateCourseFee(courseId, fee)
+              programs.reload()
+            }}
+          />
+        ))}
     </>
   )
 }

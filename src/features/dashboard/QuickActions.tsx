@@ -7,12 +7,11 @@ interface Action {
   to?: string // undefined = page not built yet
 }
 
-// Only /students and /fees exist today; the rest are disabled until their pages are built.
 const actions: Action[] = [
-  { label: "New Admission", icon: UserPlus },
-  { label: "Receive Payment", icon: CreditCard, to: "/fees" },
+  { label: "New Admission", icon: UserPlus, to: "/students/new" },
+  { label: "Receive Payment", icon: CreditCard, to: "/students" }, // payments are received from a student's page
   { label: "View Students", icon: Users, to: "/students" },
-  { label: "Daily Collection", icon: CalendarDays },
+  { label: "Daily Collection", icon: CalendarDays, to: "/collection" },
 ]
 
 const base = "flex items-center gap-3 rounded-lg border px-3.5 py-3 text-sm font-medium"
