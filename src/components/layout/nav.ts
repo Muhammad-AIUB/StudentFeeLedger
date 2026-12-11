@@ -1,4 +1,4 @@
-import { CalendarCheck, LayoutDashboard, Receipt, Users, type LucideIcon } from "lucide-react"
+import { CalendarCheck, LayoutDashboard, Receipt, Settings, Users, type LucideIcon } from "lucide-react"
 
 export interface NavItem {
   label: string
@@ -11,4 +11,5 @@ export const navItems: NavItem[] = [
   { label: "Students", to: "/students", icon: Users },
   { label: "Daily Collection", to: "/collection", icon: CalendarCheck },
   { label: "Fees & Dues", to: "/fees", icon: Receipt },
+  { label: "Setup", to: "/setup", icon: Settings },
 ]
