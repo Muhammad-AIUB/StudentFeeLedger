@@ -1,6 +1,7 @@
 import { AlertTriangle, Building2, Loader2 } from "lucide-react"
 import { Link } from "react-router-dom"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button-variants"
 import { EmptyState } from "@/components/EmptyState"
 import { useBranch } from "@/features/branch/branchContext"
 

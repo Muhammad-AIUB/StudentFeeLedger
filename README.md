@@ -6,6 +6,37 @@ All amounts are whole Bangladeshi Taka (৳). All dates and times shown to users
 
 Further reading: [DECISIONS.md](DECISIONS.md) (engineering decisions and trade-offs) and [AI_USAGE.md](AI_USAGE.md) (AI-assisted development).
 
+## Quick start
+
+Needs Docker, the .NET 8 SDK and Node.js 20+. From the repository root:
+
+```bash
+docker compose up -d --wait        # PostgreSQL 16 on :5432 and Redis 7 on :6379
+
+cd backend
+export ConnectionStrings__Postgres="Host=localhost;Port=5432;Database=studentfeeledger;Username=studentfeeledger;Password=devpassword"
+export ConnectionStrings__Redis="localhost:6379"
+dotnet tool restore
+dotnet ef database update --project src/StudentFeeLedger.Api
+dotnet run --project src/StudentFeeLedger.Api                  # API on http://localhost:8080
+```
+
+In a second terminal:
+
+```bash
+cd frontend && npm install && npm run dev                      # app on http://localhost:5173
+```
+
+Run every backend test (all 140 run only when both variables are set; otherwise integration tests are reported as skipped):
+
+```bash
+cd backend
+SFL_TEST_POSTGRES="Host=localhost;Port=5432;Database=postgres;Username=studentfeeledger;Password=devpassword" \
+SFL_TEST_REDIS="localhost:6379" dotnet test
+```
+
+Frontend checks: `cd frontend && npm test && npm run lint && npm run build`. The password `devpassword` is a local-development value from [docker-compose.yml](docker-compose.yml) only.
+
 ## Contents
 
 1. [Features](#features)
@@ -45,7 +76,7 @@ Further reading: [DECISIONS.md](DECISIONS.md) (engineering decisions and trade-o
 | Database | PostgreSQL 16 |
 | Redis | StackExchange.Redis; caches the branch and program lists only (see [Redis](#redis)) |
 | Backend tests | xUnit, `Microsoft.AspNetCore.Mvc.Testing`, real PostgreSQL |
-| Frontend checks | `tsc -b` (type-check) and `oxlint` |
+| Frontend checks | `tsc -b` (type-check), `oxlint`, and `vitest` unit tests |
 
 ## Repository structure
 
@@ -72,6 +103,7 @@ Further reading: [DECISIONS.md](DECISIONS.md) (engineering decisions and trade-o
 │   │   ├── Domain/Entities/
 │   │   └── Infrastructure/Data/   DbContext, entity configurations, Migrations/
 │   └── tests/StudentFeeLedger.Api.Tests/   xUnit tests
+├── docker-compose.yml        Local PostgreSQL + Redis
 ├── loadtest/                 Load test script (see Load test)
 ├── README.md  DECISIONS.md  AI_USAGE.md
 ```
@@ -105,6 +137,8 @@ The backend does not load `.env` files itself; export the variables in your shel
 | `VITE_DEV_PROXY_TARGET` | `http://localhost:8080` | Dev server only: where Vite forwards `/api`. |
 
 ## PostgreSQL setup
+
+`docker compose up -d` (see [Quick start](#quick-start)) starts PostgreSQL and Redis with the password `devpassword`. To run PostgreSQL by hand instead:
 
 ```bash
 docker run -d --name feeledger-pg -p 5432:5432 \
@@ -184,7 +218,7 @@ The backend routes have **no** `/api` prefix. The frontend calls them under `/ap
 | POST | `/payments/{paymentId}/reversal` | Reverse a payment. Body: `reason` |
 | GET | `/branches/{branchId}/collections?date=YYYY-MM-DD` | Daily collection report for a Dhaka day |
 | GET | `/branches/{branchId}/due-report` | Outstanding due by program for students admitted at the branch |
-| GET | `/health` | Readiness check (PostgreSQL reachable); not part of the brief |
+| GET | `/health` | Readiness check (PostgreSQL reachable); an operational extra for load balancers and orchestrators |
 
 Example (development, through the Vite proxy):
 
@@ -215,8 +249,9 @@ Response codes you will meet on payments: `201` created, `400` invalid input, `4
 ## Testing
 
 ```bash
-# Frontend (there are no frontend unit tests; these are the static checks)
+# Frontend: unit tests for the pure calculation, validation and formatting helpers, plus static checks
 cd frontend
+npm test
 npm run lint
 npm run build
 
@@ -300,5 +335,5 @@ server {
 - No authentication, users or roles; branch selection is a client-side convenience, not a security boundary.
 - Redis caches only the branch and program lists. Everything financial is read from PostgreSQL on every request.
 - Payment and reversal immutability is enforced by the API and by database triggers, but not by revoked privileges; a database owner or superuser could disable the triggers.
-- No frontend automated tests.
+- Frontend automated tests cover the pure helpers (discount preview, validation, Taka and Dhaka-time formatting). There are no component or end-to-end browser tests; the backend is the authority for every financial rule.
 - TLS and real hosting have not been verified.

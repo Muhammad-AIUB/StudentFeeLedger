@@ -1,19 +1,22 @@
+import { lazy, Suspense } from "react"
 import { BrowserRouter, Route, Routes } from "react-router-dom"
 import { BranchProvider } from "@/features/branch/BranchProvider"
 import { AppLayout } from "@/components/layout/AppLayout"
-import AdmissionPage from "@/pages/AdmissionPage"
-import DailyCollectionPage from "@/pages/DailyCollectionPage"
-import DashboardPage from "@/pages/DashboardPage"
-import FeesPage from "@/pages/FeesPage"
-import NotFoundPage from "@/pages/NotFoundPage"
-import SetupPage from "@/pages/SetupPage"
-import StudentDetailPage from "@/pages/StudentDetailPage"
-import StudentsPage from "@/pages/StudentsPage"
+import { LoadingView } from "@/components/StatusViews"
+const AdmissionPage = lazy(() => import("@/pages/AdmissionPage"))
+const DailyCollectionPage = lazy(() => import("@/pages/DailyCollectionPage"))
+const DashboardPage = lazy(() => import("@/pages/DashboardPage"))
+const FeesPage = lazy(() => import("@/pages/FeesPage"))
+const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"))
+const SetupPage = lazy(() => import("@/pages/SetupPage"))
+const StudentDetailPage = lazy(() => import("@/pages/StudentDetailPage"))
+const StudentsPage = lazy(() => import("@/pages/StudentsPage"))
 
 export default function App() {
   return (
     <BrowserRouter>
       <BranchProvider>
+        <Suspense fallback={<LoadingView />}>
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<DashboardPage />} />
@@ -26,6 +29,7 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
+        </Suspense>
       </BranchProvider>
     </BrowserRouter>
   )

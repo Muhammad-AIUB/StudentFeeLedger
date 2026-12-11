@@ -23,7 +23,7 @@ Rules given to the assistant are in [CLAUDE.md](CLAUDE.md): small task-scoped co
 ## How correctness was checked
 
 - **Automated:** 140 backend tests (fee-calculator unit tests plus integration tests against real PostgreSQL, with two API instances sharing one database for concurrency). Without `SFL_TEST_POSTGRES` the integration tests are skipped, never counted as passed.
-- **Static:** `npm run build` (type-check) and `npm run lint` in `frontend/`. There are no frontend unit tests.
+- **Static:** `npm run build` (type-check) and `npm run lint` in `frontend/`. `npm test` runs vitest unit tests for the pure helpers.
 - **Manual:** the frontend was run against the real API and PostgreSQL and the main workflows were exercised through the UI; the nginx example was checked in Docker. The exact steps were not recorded.
 
 ## Limits
