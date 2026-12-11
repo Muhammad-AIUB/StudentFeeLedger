@@ -1,0 +1,6 @@
+bin/
+obj/
+.env
+
+# The repo-root .gitignore ignores *.sln (frontend template); the backend solution must be tracked.
+!*.sln
