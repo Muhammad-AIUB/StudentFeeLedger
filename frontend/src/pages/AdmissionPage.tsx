@@ -79,8 +79,8 @@ function AdmissionForm({ branch }: { branch: { id: number; name: string } }) {
     const e: Errors = {}
     if (!name.trim()) e.name = "Student full name is required."
     if (!mobile.trim()) e.mobile = "Mobile number is required."
-    else if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(mobile.replace(/[\s-]/g, "")))
-      e.mobile = "Enter a valid Bangladeshi mobile number (e.g. 01712345678)."
+    else if (!/^\+?\d{7,15}$/.test(mobile.replace(/[\s-]/g, "")))
+      e.mobile = "Mobile must be 7-15 digits, optionally starting with '+' (e.g. 01712345678)."
     if (!programId) e.program = "Please select a program."
     else if (chosen.length === 0) e.courses = "Select at least one course."
     if (discountError) e.discount = discountError
