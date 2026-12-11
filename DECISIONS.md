@@ -147,3 +147,22 @@ Branch names have no unique index, so duplicate names are prevented by the advis
 **Why.** Same-origin avoids cross-origin configuration and keeps one public origin; the CORS policy covers deployments that cannot proxy. Tests cover an allowed preflight and an unlisted origin.
 
 **Trade-off.** Production still needs either a reverse proxy or a correctly set `Cors__AllowedOrigins`; a plain static host with the default `/api` path returns 404. There is no authentication, so access control would have to come from the deployment.
+
+## 14. Assumptions where the brief was silent
+
+- **Who may reverse / receive money:** anyone using the UI; there is no login, as specified. The cashier's selected branch is sent with each payment and is the branch the payment (and its receipt number) belongs to.
+- **Due report scope:** by admission branch (see §9), because the brief asks for the total due of students admitted at a branch.
+- **`receivedAt`:** optional; defaults to now. Past values are accepted (late entry of a paper receipt), future values are rejected.
+- **Reversal data:** a reason is required (at most 500 characters); a reversal has no branch of its own and belongs to the original payment's branch (§8).
+- **Discount:** applied to the course total at admission and split across courses by largest remainder (§2, README), so per-course figures always add up to the total.
+- **Course fee edits:** no fee history is kept; only the current fee changes, and admitted students keep their snapshot.
+
+## 15. What would change in production
+
+- **Authentication and authorization.** Cashier and admin roles, with the branch taken from the signed-in user rather than a client-side selector, and audit of who recorded each payment and reversal.
+- **Privilege-level immutability.** The app role would have no `UPDATE`/`DELETE` rights on financial tables (today only triggers block edits, and a table owner could disable them).
+- **Receipt contention.** If one branch becomes very busy, the per-branch counter row serialises its payments; options are pre-allocated receipt blocks per cashier or counter, at the cost of gaps that auditors would need to understand.
+- **Redis.** Remove the unused registration, or use it only for static reference data (branches, programs), never for balances (§12).
+- **Operations.** TLS, a health endpoint, structured logging and metrics, backups, migrations as a deploy step, API process supervision, rate limiting.
+- **Branch limits.** The 3-digit prefix allows 900 branches; a wider prefix would need a documented receipt format change.
+- **Frontend.** Automated UI tests and fee-correction/re-pricing workflows with their own audit trail.
