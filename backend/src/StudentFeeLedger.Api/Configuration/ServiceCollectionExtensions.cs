@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
 using StudentFeeLedger.Api.Infrastructure.Data;
+using StudentFeeLedger.Api.Services;
 
 namespace StudentFeeLedger.Api.Configuration;
 
@@ -30,8 +31,9 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Redis via ConnectionStrings:Redis (env: ConnectionStrings__Redis). Only registers the connection;
-    /// nothing is cached yet. The app still starts if Redis is down (AbortOnConnectFail = false).
+    /// Redis via ConnectionStrings:Redis (env: ConnectionStrings__Redis). Used by ReferenceDataCache for the branch
+    /// and program lists only. The app still starts and serves from PostgreSQL if Redis is down
+    /// (AbortOnConnectFail = false, short timeouts, every cache call is wrapped).
     /// </summary>
     public static IServiceCollection AddRedis(this IServiceCollection services, IConfiguration configuration)
     {
@@ -42,8 +44,12 @@ public static class ServiceCollectionExtensions
 
         var redisOptions = ConfigurationOptions.Parse(connectionString);
         redisOptions.AbortOnConnectFail = false;
+        redisOptions.ConnectTimeout = 2000;
+        redisOptions.AsyncTimeout = 1000;
+        redisOptions.BacklogPolicy = BacklogPolicy.FailFast; // while disconnected, fail at once instead of queueing
 
         services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisOptions));
+        services.AddSingleton<ReferenceDataCache>();
         return services;
     }
 }

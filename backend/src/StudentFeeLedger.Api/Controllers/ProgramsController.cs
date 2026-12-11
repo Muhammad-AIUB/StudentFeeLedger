@@ -3,18 +3,20 @@ using Microsoft.EntityFrameworkCore;
 using StudentFeeLedger.Api.Contracts;
 using StudentFeeLedger.Api.Domain.Entities;
 using StudentFeeLedger.Api.Infrastructure.Data;
+using StudentFeeLedger.Api.Services;
 
 namespace StudentFeeLedger.Api.Controllers;
 
 [ApiController]
-public class ProgramsController(AppDbContext db) : ControllerBase
+public class ProgramsController(AppDbContext db, ReferenceDataCache cache) : ControllerBase
 {
     [HttpGet("programs")]
     public async Task<ActionResult<List<ProgramResponse>>> List(CancellationToken ct)
-    {
-        var programs = await db.Programs.AsNoTracking().Include(p => p.Courses).OrderBy(p => p.Id).ToListAsync(ct);
-        return programs.Select(ToResponse).ToList();
-    }
+        => await cache.GetOrLoadAsync(ReferenceDataCache.ProgramsKey, async () =>
+        {
+            var programs = await db.Programs.AsNoTracking().Include(p => p.Courses).OrderBy(p => p.Id).ToListAsync(ct);
+            return programs.Select(ToResponse).ToList();
+        });
 
     [HttpPost("programs")]
     public async Task<IActionResult> Create(CreateProgramRequest? req, CancellationToken ct)
@@ -50,6 +52,7 @@ public class ProgramsController(AppDbContext db) : ControllerBase
         // A single SaveChanges is one transaction: the program and all its courses are stored together or not at all.
         db.Programs.Add(program);
         await db.SaveChangesAsync(ct);
+        await cache.InvalidateAsync(ReferenceDataCache.ProgramsKey);
         return Created($"/programs/{program.Id}", ToResponse(program));
     }
 
@@ -66,6 +69,7 @@ public class ProgramsController(AppDbContext db) : ControllerBase
         course.CurrentFee = req.CurrentFee.Value;
         course.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
+        await cache.InvalidateAsync(ReferenceDataCache.ProgramsKey);
         return Ok(new CourseResponse(course.Id, course.ProgramId, course.Name, course.CurrentFee, course.UpdatedAt));
     }
 

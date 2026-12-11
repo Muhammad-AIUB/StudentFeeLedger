@@ -130,15 +130,17 @@ Each section states what the code does, the alternatives that were not taken, an
 
 Branch names have no unique index, so duplicate names are prevented by the advisory-locked check in application code, not by the database.
 
-## 12. No Redis caching for financial reads
+## 12. Redis caches reference data only
 
-**Decision.** Redis is configured and registered but nothing uses it. Due, paid and report figures are always computed from PostgreSQL at request time.
+**Decision.** Redis stores two keys: `sfl:ref:branches` (the branch list) and `sfl:ref:programs` (programs with their courses and current fees), each as JSON with a 60 second TTL. Creating a branch deletes the first key; creating a program or changing a course fee deletes the second, after the database transaction has committed. Nothing financial is cached: due, paid, payments, receipts, students and reports are computed from PostgreSQL on every request.
 
-**Why.** A cached balance or report can be stale right after a payment or reversal, and a cashier could then accept or refuse a payment against a wrong due. Each read here is a small indexed query, and the code has no measurements showing a need for caching. Invalidation across payments, reversals and per-branch reports would add complexity and a new failure mode to the area that must be most correct.
+**Why.** These two lists are read on nearly every screen (branch picker, admission form, setup) and change rarely, so they are the safest thing to cache and the part most worth caching. A cached balance or report could be stale right after a payment or reversal, and a cashier could then accept or refuse a payment against a wrong due; that risk is why balances stay out. Redis rather than in-process memory because the API can run as several instances, and a fee change on one instance must show on all of them at once. Admission reads fees from PostgreSQL, not from the cache, so even a stale list cannot change the amount a student is charged (covered by a test).
 
-**Alternatives.** Cache the due report or student list with short TTLs and invalidate on writes; cache only static data (branches, programs).
+**Failure behaviour.** Redis is an optimisation, not a dependency. Every Redis call is wrapped; on failure the API logs a warning and reads PostgreSQL. After a failure it skips Redis for 10 seconds so a dead server costs one error, not one timeout per request. The client fails fast while disconnected (`BacklogPolicy.FailFast`, 1 second command timeout). An invalidation that is lost leaves a stale entry for at most the 60 second TTL.
 
-**Trade-off.** Reads hit the database each time. If load requires it, the first candidates would be static reference data, not balances. The leftover Redis registration and the required `ConnectionStrings__Redis` setting are scaffolding from the original setup; removing them is possible but was not done.
+**Alternatives.** Cache the due report or student list with short TTLs and invalidate on writes (rejected: stale money figures and many invalidation paths); in-process `IMemoryCache` (rejected: not shared between instances); no cache at all (simpler, but leaves the Redis requirement unused).
+
+**Trade-off.** For up to 60 seconds after a lost invalidation, or in the small window where a read races a write, a list can show an old fee or branch list. This affects display only. There is no cache stampede protection; for two small lists on a single database this is not worth the complexity.
 
 ## 13. Same-origin `/api` by default, CORS for direct calls
 
@@ -162,7 +164,7 @@ Branch names have no unique index, so duplicate names are prevented by the advis
 - **Authentication and authorization.** Cashier and admin roles, with the branch taken from the signed-in user rather than a client-side selector, and audit of who recorded each payment and reversal.
 - **Privilege-level immutability.** The app role would have no `UPDATE`/`DELETE` rights on financial tables (today only triggers block edits, and a table owner could disable them).
 - **Receipt contention.** If one branch becomes very busy, the per-branch counter row serialises its payments; options are pre-allocated receipt blocks per cashier or counter, at the cost of gaps that auditors would need to understand.
-- **Redis.** Remove the unused registration, or use it only for static reference data (branches, programs), never for balances (§12).
+- **Redis.** Cache invalidation is delete-on-write plus a 60 second TTL; a read that loads from PostgreSQL just before a write commits can re-fill a stale entry until the TTL ends. Fixing that needs versioned keys or a short lock. Balances stay uncached (§12).
 - **Operations.** TLS, a health endpoint, structured logging and metrics, backups, migrations as a deploy step, API process supervision, rate limiting.
 - **Branch limits.** The 3-digit prefix allows 900 branches; a wider prefix would need a documented receipt format change.
 - **Frontend.** Automated UI tests and fee-correction/re-pricing workflows with their own audit trail.

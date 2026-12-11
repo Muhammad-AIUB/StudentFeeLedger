@@ -3,18 +3,20 @@ using Microsoft.EntityFrameworkCore;
 using StudentFeeLedger.Api.Contracts;
 using StudentFeeLedger.Api.Domain.Entities;
 using StudentFeeLedger.Api.Infrastructure.Data;
+using StudentFeeLedger.Api.Services;
 
 namespace StudentFeeLedger.Api.Controllers;
 
 [ApiController]
 [Route("branches")]
-public class BranchesController(AppDbContext db) : ControllerBase
+public class BranchesController(AppDbContext db, ReferenceDataCache cache) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<List<BranchResponse>>> List(CancellationToken ct)
-        => await db.Branches.AsNoTracking().OrderBy(b => b.Id)
-            .Select(b => new BranchResponse(b.Id, b.Name, b.Code, b.City, b.CreatedAt))
-            .ToListAsync(ct);
+        => await cache.GetOrLoadAsync(ReferenceDataCache.BranchesKey, () =>
+            db.Branches.AsNoTracking().OrderBy(b => b.Id)
+                .Select(b => new BranchResponse(b.Id, b.Name, b.Code, b.City, b.CreatedAt))
+                .ToListAsync(ct));
 
     [HttpPost]
     public async Task<IActionResult> Create(CreateBranchRequest? req, CancellationToken ct)
@@ -60,6 +62,7 @@ public class BranchesController(AppDbContext db) : ControllerBase
             return this.Problem(409, "Duplicate branch code", $"A branch with code '{code}' already exists.");
         }
         await tx.CommitAsync(ct);
+        await cache.InvalidateAsync(ReferenceDataCache.BranchesKey);
 
         var body = new BranchResponse(branch.Id, branch.Name, branch.Code, branch.City, branch.CreatedAt);
         return Created($"/branches/{branch.Id}", body);

@@ -43,7 +43,7 @@ Further reading: [DECISIONS.md](DECISIONS.md) (engineering decisions and trade-o
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui, React Router, Recharts |
 | Backend | ASP.NET Core 8 (controllers), Entity Framework Core 8, Npgsql, snake_case naming |
 | Database | PostgreSQL 16 |
-| Redis client | StackExchange.Redis (registered but not used, see [Redis](#redis)) |
+| Redis | StackExchange.Redis; caches the branch and program lists only (see [Redis](#redis)) |
 | Backend tests | xUnit, `Microsoft.AspNetCore.Mvc.Testing`, real PostgreSQL |
 | Frontend checks | `tsc -b` (type-check) and `oxlint` |
 
@@ -91,7 +91,7 @@ Never commit real values. `.env` and `.env.*` files are git-ignored; only the `.
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `ConnectionStrings__Postgres` | Yes | Npgsql connection string. The API refuses to start without it. |
-| `ConnectionStrings__Redis` | Yes (any value) | Must be non-empty or the API refuses to start, but nothing uses Redis. See [Redis](#redis). |
+| `ConnectionStrings__Redis` | Yes | Redis connection string, e.g. `localhost:6379`. Must be non-empty or the API refuses to start. If the server is unreachable the API still works and reads PostgreSQL. See [Redis](#redis). |
 | `Urls` | No | Listen address. Default in `appsettings.json`: `http://localhost:8080`. |
 | `Cors__AllowedOrigins` | No | Comma-separated browser origins allowed to call the API directly. Default: `http://localhost:5173,http://127.0.0.1:5173`. `*` allows any origin. |
 
@@ -116,14 +116,19 @@ Replace `CHANGE_ME` with your own password and use the same value in the connect
 
 ## Redis
 
-**Redis is not used by the current application.** The backend registers a StackExchange.Redis connection in dependency injection (`AddRedis` in `ServiceCollectionExtensions.cs`), but no code resolves or calls it. There is no caching, no distributed lock and no session store. Every financial read goes straight to PostgreSQL.
+Redis caches **static reference data only**: the branch list (`GET /branches`) and the program/course list (`GET /programs`).
 
-Consequences:
+| Key | Holds | Invalidated by |
+| --- | --- | --- |
+| `sfl:ref:branches` | JSON of the branch list | `POST /branches` |
+| `sfl:ref:programs` | JSON of the program list with courses and current fees | `POST /programs`, `PATCH /courses/{id}` |
 
-- You do not need a Redis server to run the API. The connection is created with `AbortOnConnectFail = false`, and it is only opened if something requests it, which nothing does.
-- `ConnectionStrings__Redis` must still be set to a non-empty value (for example `localhost:6379`), because the startup code throws when it is blank. The integration tests set it to an address where nothing is listening.
+- Entries expire after 60 seconds, so a missed invalidation heals itself.
+- Due, paid, payments, receipts, students and reports are **never** cached; they always come from PostgreSQL. Admission reads course fees from PostgreSQL, not from the cache, so a stale cached list can never change a charged amount.
+- Redis is optional at run time. If it is down, the API logs a warning, skips Redis for 10 seconds at a time and serves from PostgreSQL. It still needs `ConnectionStrings__Redis` set at startup.
+- Run a local Redis with `docker run -d --name feeledger-redis -p 6379:6379 redis:7`.
 
-See [DECISIONS.md](DECISIONS.md#12-no-redis-caching-for-financial-reads) for why caching was deliberately not added.
+See [DECISIONS.md](DECISIONS.md#12-redis-caches-reference-data-only) for the reasoning.
 
 ## Database migrations
 
@@ -220,11 +225,12 @@ export SFL_TEST_POSTGRES="Host=localhost;Port=5432;Database=postgres;Username=st
 dotnet test
 ```
 
+- `SFL_TEST_REDIS` (optional, e.g. `localhost:6379`) points the tests at a real Redis. With it, the 4 reference-data cache tests run; without it they are reported as skipped and every other test runs with Redis unreachable, which also exercises the fallback to PostgreSQL.
 - `SFL_TEST_POSTGRES` must point at a PostgreSQL server where the user may `CREATE DATABASE` and `DROP DATABASE`. Each run creates a fresh database, applies the migrations, and drops it afterwards.
 - **Without `SFL_TEST_POSTGRES` the integration tests are reported as skipped, not passed.** Only the pure unit tests (fee calculator) run.
 - The integration tests start two API instances against one database to exercise concurrent payments, reversals and branch creation as in a multi-instance deployment.
 - These concurrency tests open many connections at once. PostgreSQL's default `max_connections` is 100. If another API instance or the load test is already holding connections on the same server, a few of them can fail with `500` ("too many clients already") and the tests will fail for that reason, not because of a code defect. Stop other API instances first (or raise `max_connections`) and run the suite again.
-- Verified result: the full backend suite of **134 tests passed, 0 skipped** against real PostgreSQL 16 (run in Docker with the .NET 8 SDK image on 12 Dec 2026, after the last backend change), and `npm run lint` and `npm run build` (inside `frontend/`) were clean. The frontend and backend were also exercised together against PostgreSQL through the real UI in the earlier full-stack verification.
+- Verified result (12 Dec 2026, Docker with the .NET 8 SDK image, PostgreSQL 16 and Redis 7): with `SFL_TEST_REDIS` set, **138 of 138 backend tests passed, 0 skipped**; without it, 134 passed and the 4 Redis tests were skipped. `npm run lint` and `npm run build` (inside `frontend/`) were clean.
 
 ## Load test
 
@@ -290,7 +296,7 @@ server {
 ## Known limitations
 
 - No authentication, users or roles; branch selection is a client-side convenience, not a security boundary.
-- No Redis caching (Redis is configured but unused).
+- Redis caches only the branch and program lists. Everything financial is read from PostgreSQL on every request.
 - Payment and reversal immutability is enforced by the API and by database triggers, but not by revoked privileges; a database owner or superuser could disable the triggers.
 - No frontend automated tests.
 - TLS and real hosting have not been verified.

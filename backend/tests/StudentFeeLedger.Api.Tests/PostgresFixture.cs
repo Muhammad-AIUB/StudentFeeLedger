@@ -16,6 +16,8 @@ public sealed class PostgresFixture : IAsyncLifetime
 {
     public const string EnvVar = "SFL_TEST_POSTGRES";
     public static string? AdminConnection => Environment.GetEnvironmentVariable(EnvVar);
+    public const string RedisEnvVar = "SFL_TEST_REDIS";
+    public static string? RedisConnection => Environment.GetEnvironmentVariable(RedisEnvVar);
 
     private readonly string _dbName = "sfl_test_" + Guid.NewGuid().ToString("N")[..12];
     private string? _connectionString;
@@ -64,8 +66,9 @@ public sealed class PostgresFixture : IAsyncLifetime
         _oldPg = Environment.GetEnvironmentVariable("ConnectionStrings__Postgres");
         _oldRedis = Environment.GetEnvironmentVariable("ConnectionStrings__Redis");
         Environment.SetEnvironmentVariable("ConnectionStrings__Postgres", _connectionString);
-        // Redis is only registered, never connected to by these endpoints (AbortOnConnectFail = false).
-        Environment.SetEnvironmentVariable("ConnectionStrings__Redis", "localhost:6399");
+        // Without SFL_TEST_REDIS the app points at a closed port, so every test also exercises the Redis-down
+        // fallback to PostgreSQL. With it, the reference-data cache runs against a real Redis.
+        Environment.SetEnvironmentVariable("ConnectionStrings__Redis", RedisConnection ?? "localhost:6399");
 
         InstanceA = new WebApplicationFactory<global::Program>();
         InstanceB = new WebApplicationFactory<global::Program>();
@@ -114,5 +117,15 @@ public sealed class PgTheoryAttribute : TheoryAttribute
     {
         if (PostgresFixture.AdminConnection is null)
             Skip = $"{PostgresFixture.EnvVar} not set: PostgreSQL integration test not run.";
+    }
+}
+
+/// <summary>[Fact] that is skipped (visibly) unless both PostgreSQL and Redis test servers are configured.</summary>
+public sealed class RedisFactAttribute : FactAttribute
+{
+    public RedisFactAttribute()
+    {
+        if (PostgresFixture.AdminConnection is null || PostgresFixture.RedisConnection is null)
+            Skip = $"{PostgresFixture.EnvVar} and {PostgresFixture.RedisEnvVar} must both be set: Redis cache test not run.";
     }
 }
