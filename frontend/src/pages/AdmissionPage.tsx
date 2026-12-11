@@ -217,7 +217,7 @@ function AdmissionForm({ branch }: { branch: { id: number; name: string } }) {
                     const on = selected.includes(c.id)
                     return (
                       <li key={c.id}>
-                        <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(c.id)}
+                        <button type="button" role="checkbox" aria-checked={on} aria-label={`${c.name}, ${formatBDT(c.currentFee)}`} onClick={() => toggle(c.id)}
                           className={cn(
                             "flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                             on ? "border-primary bg-accent/60 ring-1 ring-primary" : "bg-background hover:bg-muted",
@@ -227,10 +227,10 @@ function AdmissionForm({ branch }: { branch: { id: number; name: string } }) {
                             {on && <Check className="size-3.5" />}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium">{c.name}</span>
+                            <span className="block break-words text-sm font-medium">{c.name}</span>
                             <span className="text-xs text-muted-foreground">{on ? "Selected" : "Not selected"}</span>
                           </span>
-                          <span className="text-sm font-semibold tabular-nums">{formatBDT(c.currentFee)}</span>
+                          <span className="shrink-0 text-sm font-semibold tabular-nums">{formatBDT(c.currentFee)}</span>
                         </button>
                       </li>
                     )
