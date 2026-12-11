@@ -29,5 +29,5 @@ Rules given to the assistant are in [CLAUDE.md](CLAUDE.md): small task-scoped co
 ## Limits
 
 - Tests written by the same assistant that wrote the code can share its misunderstandings; they show the code does what the tests say, not that the business rules were read correctly.
-- Not verified: TLS, real hosting, performance under load, authentication (there is none).
+- Not verified: TLS, real hosting, production-scale performance (only a small single-machine load test was run, see the README), authentication (there is none).
 - Treat any claim in the docs that is not backed by a test or command as unverified.

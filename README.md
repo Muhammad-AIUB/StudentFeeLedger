@@ -283,7 +283,7 @@ server {
 ### What was and was not verified
 
 - **Verified:** this configuration with nginx 1.18 in Docker: static files, a deep link, and GET and POST through `/api/` to the real API and PostgreSQL.
-- **Not verified:** TLS (the example listens on plain HTTP; add `listen 443 ssl;` and certificates before exposing it), caching headers, any real hosting provider, process supervision for the API, backups, monitoring, or load.
+- **Not verified:** TLS (the example listens on plain HTTP; add `listen 443 ssl;` and certificates before exposing it), caching headers, any real hosting provider, process supervision for the API, backups, monitoring, or production-scale load (only the small load test above was run).
 - **Before real use:** the app has no authentication or authorization, so put it behind your own access control. Set production connection strings through your secret store, and run `dotnet ef database update` as an explicit deployment step.
 
 ## Known limitations
