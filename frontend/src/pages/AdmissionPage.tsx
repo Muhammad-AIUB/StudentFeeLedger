@@ -212,7 +212,7 @@ function AdmissionForm({ branch }: { branch: { id: number; name: string } }) {
                     {chosen.length} of {courses.length} selected
                   </span>
                 </div>
-                <ul className="grid gap-2.5 sm:grid-cols-2" aria-label="Courses">
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2.5" aria-label="Courses">
                   {courses.map((c) => {
                     const on = selected.includes(c.id)
                     return (
