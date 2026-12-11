@@ -126,9 +126,10 @@ Each section states what the code does, the alternatives that were not taken, an
 | Transactions | Admission (student plus courses, then student code `STU-000001` from the id), payment (lock, due check, receipt, insert), reversal, branch and program creation |
 | Row lock (`FOR UPDATE` on the student) | Serializes payments and reversals per student |
 | Counter row lock (`UPDATE ... RETURNING`) | Atomic receipt allocation |
-| Advisory lock `pg_advisory_xact_lock(7001)` | Serializes branch creation (name uniqueness check and prefix allocation) |
+| Advisory lock `pg_advisory_xact_lock(7001)` | Serializes branch creation (friendly name/code conflict check and prefix allocation) |
+| unique `branches (lower(name))` and `branches (code)` | Duplicate names (case-insensitive) and codes rejected by the database itself |
 
-Branch names have no unique index, so duplicate names are prevented by the advisory-locked check in application code, not by the database.
+Branch names are unique case-insensitively through the `ix_branches_name_lower` index (migration `AddBranchNameUniqueIndex`). The advisory-locked check in application code produces the readable `409`; the index is the backstop and its violation is mapped to the same `409`. The migration fails, and rolls back, if existing branches already share a name ignoring case. Branch codes are unique case-sensitively at the database, and the application check is case-insensitive.
 
 ## 12. Redis caches reference data only
 
@@ -168,6 +169,6 @@ Branch names have no unique index, so duplicate names are prevented by the advis
 - **Privilege-level immutability.** The app role would have no `UPDATE`/`DELETE` rights on financial tables (today only triggers block edits, and a table owner could disable them).
 - **Receipt contention.** If one branch becomes very busy, the per-branch counter row serialises its payments; options are pre-allocated receipt blocks per cashier or counter, at the cost of gaps that auditors would need to understand.
 - **Redis.** Cache invalidation is delete-on-write plus a 60 second TTL; a read that loads from PostgreSQL just before a write commits can re-fill a stale entry until the TTL ends. Fixing that needs versioned keys or a short lock. Balances stay uncached (§12).
-- **Operations.** TLS, a health endpoint, structured logging and metrics, backups, migrations as a deploy step, API process supervision, rate limiting.
+- **Operations.** TLS, structured logging and metrics, backups, migrations as a deploy step, API process supervision, rate limiting.
 - **Branch limits.** The 3-digit prefix allows 900 branches; a wider prefix would need a documented receipt format change.
 - **Frontend.** Automated UI tests and fee-correction/re-pricing workflows with their own audit trail.

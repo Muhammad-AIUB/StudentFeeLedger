@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.EntityFrameworkCore;
 using System.Net.Http.Json;
 using StudentFeeLedger.Api.Contracts;
 
@@ -29,6 +30,16 @@ public class SetupApiTests(PostgresFixture fx) : ApiTestBase(fx)
         var b = await CreateBranch();
         var r = await Client.PostAsJsonAsync("/branches", new CreateBranchRequest("  " + b.Name.ToUpperInvariant() + " ", Uniq()[..8], "Dhaka"));
         Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+    }
+
+    [PgFact]
+    public async Task Branch_name_is_unique_at_the_database_ignoring_case()
+    {
+        var b = await CreateBranch();
+        await using var db = Fx.NewDb();
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => db.Database.ExecuteSqlRawAsync(
+            "INSERT INTO branches (name, code, city) VALUES ({0}, {1}, 'Dhaka')", b.Name.ToUpperInvariant(), Uniq()[..8]));
+        Assert.Contains("ix_branches_name_lower", ex.ToString());
     }
 
     [PgFact]

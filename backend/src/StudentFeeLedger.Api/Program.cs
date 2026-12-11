@@ -1,4 +1,5 @@
 using StudentFeeLedger.Api.Configuration;
+using StudentFeeLedger.Api.Infrastructure.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +22,13 @@ var app = builder.Build();
 
 app.UseCors();
 app.MapControllers();
+
+// Readiness check: 200 when PostgreSQL answers, 503 otherwise. Redis is optional (the API falls back to
+// PostgreSQL), so it is deliberately not part of this check.
+app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
+    await db.Database.CanConnectAsync(ct)
+        ? Results.Ok(new { status = "ok" })
+        : Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable));
 
 app.Run();
 

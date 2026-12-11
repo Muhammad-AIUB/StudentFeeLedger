@@ -142,7 +142,7 @@ dotnet tool restore
 dotnet ef database update --project src/StudentFeeLedger.Api
 ```
 
-Existing migrations: `InitialCreate` and `AddBranchReceiptPrefix` (adds the per-branch receipt prefix and backfills existing branches).
+Existing migrations: `InitialCreate`, `AddBranchReceiptPrefix` (adds the per-branch receipt prefix and backfills existing branches) and `AddBranchNameUniqueIndex` (case-insensitive unique branch names).
 
 ## Running the backend
 
@@ -152,7 +152,7 @@ cd backend
 dotnet run --project src/StudentFeeLedger.Api      # http://localhost:8080
 ```
 
-There is no health endpoint. `GET http://localhost:8080/branches` returning `200` with a JSON array is a quick readiness check.
+`GET http://localhost:8080/health` returns `200 {"status":"ok"}` once PostgreSQL is reachable (`503` otherwise). Redis is deliberately not part of this check because the API works without it.
 
 ## Running the frontend
 
@@ -184,6 +184,7 @@ The backend routes have **no** `/api` prefix. The frontend calls them under `/ap
 | POST | `/payments/{paymentId}/reversal` | Reverse a payment. Body: `reason` |
 | GET | `/branches/{branchId}/collections?date=YYYY-MM-DD` | Daily collection report for a Dhaka day |
 | GET | `/branches/{branchId}/due-report` | Outstanding due by program for students admitted at the branch |
+| GET | `/health` | Readiness check (PostgreSQL reachable); not part of the brief |
 
 Example (development, through the Vite proxy):
 
@@ -231,7 +232,7 @@ dotnet test
 - The integration tests start two API instances against one database to exercise concurrent payments, reversals and branch creation as in a multi-instance deployment.
 - Each API instance caps its PostgreSQL pool at 20 connections unless the connection string sets `Maximum Pool Size` itself, so several instances fit inside PostgreSQL's default `max_connections` of 100 and extra requests wait instead of failing.
 - These concurrency tests open many connections at once. PostgreSQL's default `max_connections` is 100. If another API instance or the load test is already holding connections on the same server, a few of them can fail with `500` ("too many clients already") and the tests will fail for that reason, not because of a code defect. Stop other API instances first (or raise `max_connections`) and run the suite again.
-- Verified result (12 Dec 2026, Docker with the .NET 8 SDK image, PostgreSQL 16 and Redis 7): with `SFL_TEST_REDIS` set, **138 of 138 backend tests passed, 0 skipped**; without it, 134 passed and the 4 Redis tests were skipped. `npm run lint` and `npm run build` (inside `frontend/`) were clean.
+- Verified result (12 Dec 2026, Docker with the .NET 8 SDK image, PostgreSQL 16 and Redis 7): with `SFL_TEST_REDIS` set, **140 of 140 backend tests passed, 0 skipped**; without it, 136 passed and the 4 Redis tests were skipped. `npm run lint` and `npm run build` (inside `frontend/`) were clean.
 
 ## Load test
 

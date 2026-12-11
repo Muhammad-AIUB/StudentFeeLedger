@@ -34,7 +34,7 @@ public class BranchesController(AppDbContext db, ReferenceDataCache cache) : Con
         if (errors.Count > 0) return this.Validation(errors);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        // Serialise branch creation so the name check below cannot race (names have no unique index).
+        // Serialise branch creation so the name check below cannot race (the unique index on lower(name) is the backstop).
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(7001)", ct);
 
         var codeLower = code!.ToLower();
@@ -59,7 +59,9 @@ public class BranchesController(AppDbContext db, ReferenceDataCache cache) : Con
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
-            return this.Problem(409, "Duplicate branch code", $"A branch with code '{code}' already exists.");
+            return ex.UniqueViolationConstraint() == "ix_branches_name_lower"
+                ? this.Problem(409, "Duplicate branch name", $"A branch named '{name}' already exists.")
+                : this.Problem(409, "Duplicate branch code", $"A branch with code '{code}' already exists.");
         }
         await tx.CommitAsync(ct);
         await cache.InvalidateAsync(ReferenceDataCache.BranchesKey);
