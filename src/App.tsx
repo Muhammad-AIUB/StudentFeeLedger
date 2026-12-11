@@ -1,0 +1,21 @@
+import { BrowserRouter, Route, Routes } from "react-router-dom"
+import { AppLayout } from "@/components/layout/AppLayout"
+import DashboardPage from "@/pages/DashboardPage"
+import FeesPage from "@/pages/FeesPage"
+import NotFoundPage from "@/pages/NotFoundPage"
+import StudentsPage from "@/pages/StudentsPage"
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="students" element={<StudentsPage />} />
+          <Route path="fees" element={<FeesPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  )
+}
