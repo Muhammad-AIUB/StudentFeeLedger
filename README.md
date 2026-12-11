@@ -50,26 +50,28 @@ Further reading: [DECISIONS.md](DECISIONS.md) (engineering decisions and trade-o
 
 ```text
 .
-├── src/                      Frontend source
-│   ├── api/                  API client, endpoint functions, response types
-│   ├── features/             Feature modules (admission, branch, dashboard, setup, students)
-│   ├── pages/                Route pages
-│   └── components/           Layout and shared UI
-├── public/
-├── index.html
-├── vite.config.ts            Dev server + /api proxy
-├── package.json              Frontend scripts
-├── .env.example              Frontend environment template
-└── backend/
-    ├── StudentFeeLedger.sln
-    ├── .env.example          Backend environment template
-    ├── .config/dotnet-tools.json   Pins dotnet-ef 8.0.11
-    ├── src/StudentFeeLedger.Api/
-    │   ├── Controllers/      Branches, Programs, Students, Payments, Reports
-    │   ├── Services/         FeeCalculator, StudentLedgerLock, DhakaDay
-    │   ├── Domain/Entities/
-    │   └── Infrastructure/Data/   DbContext, entity configurations, Migrations/
-    └── tests/StudentFeeLedger.Api.Tests/   xUnit tests
+├── frontend/                 React app (run npm commands here)
+│   ├── src/
+│   │   ├── api/              API client, endpoint functions, response types
+│   │   ├── features/         Feature modules (admission, branch, dashboard, setup, students)
+│   │   ├── pages/            Route pages
+│   │   └── components/       Layout and shared UI
+│   ├── public/
+│   ├── index.html
+│   ├── vite.config.ts        Dev server + /api proxy
+│   ├── package.json          Frontend scripts
+│   └── .env.example          Frontend environment template
+├── backend/
+│   ├── StudentFeeLedger.sln
+│   ├── .env.example          Backend environment template
+│   ├── .config/dotnet-tools.json   Pins dotnet-ef 8.0.11
+│   ├── src/StudentFeeLedger.Api/
+│   │   ├── Controllers/      Branches, Programs, Students, Payments, Reports
+│   │   ├── Services/         FeeCalculator, StudentLedgerLock, DhakaDay
+│   │   ├── Domain/Entities/
+│   │   └── Infrastructure/Data/   DbContext, entity configurations, Migrations/
+│   └── tests/StudentFeeLedger.Api.Tests/   xUnit tests
+├── README.md  DECISIONS.md  AI_USAGE.md
 ```
 
 ## Prerequisites
@@ -92,7 +94,7 @@ Never commit real values. `.env` and `.env.*` files are git-ignored; only the `.
 
 The backend does not load `.env` files itself; export the variables in your shell (or let your process manager provide them).
 
-**Frontend** (see [.env.example](.env.example); copy to `.env.local`). Everything prefixed `VITE_` is bundled into the browser build, so put no secrets here.
+**Frontend** (see [frontend/.env.example](frontend/.env.example); copy to `frontend/.env.local`). Everything prefixed `VITE_` is bundled into the browser build, so put no secrets here.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -147,6 +149,7 @@ There is no health endpoint. `GET http://localhost:8080/branches` returning `200
 ## Running the frontend
 
 ```bash
+cd frontend
 npm install
 npm run dev        # http://localhost:5173, proxies /api/* to the backend
 npm run build      # type-check (tsc -b) and production build into dist/
@@ -204,11 +207,12 @@ Response codes you will meet on payments: `201` created, `400` invalid input, `4
 
 ```bash
 # Frontend (there are no frontend unit tests; these are the static checks)
+cd frontend
 npm run lint
 npm run build
 
 # Backend
-cd backend
+cd ../backend
 export SFL_TEST_POSTGRES="Host=localhost;Port=5432;Database=postgres;Username=studentfeeledger;Password=CHANGE_ME"
 dotnet test
 ```

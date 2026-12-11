@@ -11,5 +11,5 @@
 ## Project
 - Student Fee & Due Ledger frontend: Vite, React, TypeScript, Tailwind, shadcn/ui.
 - All amounts are whole Bangladeshi Taka (৳). All dates and times are shown in `Asia/Dhaka`, never the browser's local timezone.
-- Mock data lives in `src/features/*/mockData.ts`, separate from UI components.
-- Before committing: run `npm run build` and `npm run lint`.
+- Layout: `backend/` (.NET API + tests) and `frontend/` (Vite app). Run frontend npm commands inside `frontend/`.
+- Before committing: run `npm run build` and `npm run lint` in `frontend/`.

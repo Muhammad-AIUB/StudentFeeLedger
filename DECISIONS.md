@@ -78,7 +78,7 @@ Each section states what the code does, the alternatives that were not taken, an
 
 **Alternatives.** Store local Dhaka times (ambiguous and hard to compare); group by `date_trunc` in SQL with `AT TIME ZONE` (works, but the index on the raw timestamp would not be used as directly as a range predicate).
 
-**Trade-off.** The UTC range lets the query use the `(branch_id, received_at)` index. The frontend must also format in Dhaka time (it does, `src/features/students/format.ts`).
+**Trade-off.** The UTC range lets the query use the `(branch_id, received_at)` index. The frontend must also format in Dhaka time (it does, `frontend/src/features/students/format.ts`).
 
 ## 8. Reversal entries belong to the original payment's branch
 
