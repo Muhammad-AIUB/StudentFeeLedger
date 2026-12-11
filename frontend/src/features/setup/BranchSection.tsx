@@ -101,21 +101,21 @@ export function BranchSection({ branches, onCreate }: {
           <EmptyState icon={Building2} title="No branches yet" description="Create your first branch to get started." />
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-sm">
-            <thead>
-              <tr className="border-b bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th className="px-5 py-2.5 font-medium">Branch</th>
-                <th className="px-3 py-2.5 font-medium">Code</th>
-                <th className="px-5 py-2.5 font-medium">City / Location</th>
+        <div className="stack-narrow overflow-x-auto">
+          <table role="table" className="w-full min-w-[520px] text-sm">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <th role="columnheader" className="px-5 py-2.5 font-medium">Branch</th>
+                <th role="columnheader" className="px-3 py-2.5 font-medium">Code</th>
+                <th role="columnheader" className="px-5 py-2.5 font-medium">City / Location</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody role="rowgroup" className="divide-y">
               {branches.map((b) => (
-                <tr key={b.id}>
-                  <td className="px-5 py-3 font-medium">{b.name}</td>
-                  <td className="px-3 py-3"><span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{b.code}</span></td>
-                  <td className="px-5 py-3 text-muted-foreground">{b.city}</td>
+                <tr role="row" key={b.id}>
+                  <td role="cell" data-label="Branch" className="px-5 py-3 font-medium">{b.name}</td>
+                  <td role="cell" data-label="Code" className="px-3 py-3"><span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{b.code}</span></td>
+                  <td role="cell" data-label="City / Location" className="px-5 py-3 text-muted-foreground">{b.city}</td>
                 </tr>
               ))}
             </tbody>

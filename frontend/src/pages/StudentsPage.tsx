@@ -18,7 +18,7 @@ const statusStyle: Record<StudentPaymentStatus, { label: string; cls: string }> 
 }
 
 const selectCls =
-  "h-9 rounded-lg border bg-background px-2.5 text-sm outline-none transition-colors hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+  "h-9 max-w-full rounded-lg border bg-background px-2.5 text-sm outline-none transition-colors hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 
 export default function StudentsPage() {
   const [query, setQuery] = useState("")
@@ -124,43 +124,43 @@ export default function StudentsPage() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto border-t">
-            <table className="w-full min-w-[960px] text-sm">
-              <thead>
-                <tr className="border-b bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <th className="px-5 py-2.5 font-medium">Student ID</th>
-                  <th className="px-3 py-2.5 font-medium">Student Name</th>
-                  <th className="px-3 py-2.5 font-medium">Mobile</th>
-                  <th className="px-3 py-2.5 font-medium">Program</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Total Payable</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Total Paid</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Outstanding Due</th>
-                  <th className="px-3 py-2.5 font-medium">Status</th>
-                  <th className="px-5 py-2.5 text-right font-medium">Actions</th>
+          <div className="stack-wide overflow-x-auto border-t">
+            <table role="table" className="w-full min-w-[920px] text-sm">
+              <thead role="rowgroup">
+                <tr role="row" className="border-b bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <th role="columnheader" className="px-5 py-2.5 font-medium">Student ID</th>
+                  <th role="columnheader" className="px-3 py-2.5 font-medium">Student Name</th>
+                  <th role="columnheader" className="px-3 py-2.5 font-medium">Mobile</th>
+                  <th role="columnheader" className="px-3 py-2.5 font-medium">Program</th>
+                  <th role="columnheader" className="px-3 py-2.5 text-right font-medium">Total Payable</th>
+                  <th role="columnheader" className="px-3 py-2.5 text-right font-medium">Total Paid</th>
+                  <th role="columnheader" className="px-3 py-2.5 text-right font-medium">Outstanding Due</th>
+                  <th role="columnheader" className="px-3 py-2.5 font-medium">Status</th>
+                  <th role="columnheader" className="px-5 py-2.5 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody role="rowgroup" className="divide-y">
                 {rows.map((s) => (
-                  <tr key={s.id} className="transition-colors hover:bg-muted/40">
-                    <td className="px-5 py-3 font-mono text-xs text-muted-foreground">{s.studentCode}</td>
-                    <td className="px-3 py-3">
+                  <tr role="row" key={s.id} className="transition-colors hover:bg-muted/40">
+                    <td role="cell" data-label="Student ID" className="px-5 py-3 font-mono text-xs text-muted-foreground">{s.studentCode}</td>
+                    <td role="cell" data-label="Student Name" className="px-3 py-3">
                       <Link to={`/students/${s.id}`} className="font-medium hover:text-primary hover:underline">
                         {s.name}
                       </Link>
                     </td>
-                    <td className="px-3 py-3 tabular-nums text-muted-foreground">{s.mobile}</td>
-                    <td className="px-3 py-3 text-muted-foreground">{s.programName}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{formatBDT(s.totalPayable)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{formatBDT(s.totalPaid)}</td>
-                    <td className={`px-3 py-3 text-right font-medium tabular-nums ${s.due > 0 ? "text-rose-700" : "text-muted-foreground"}`}>
+                    <td role="cell" data-label="Mobile" className="px-3 py-3 tabular-nums text-muted-foreground">{s.mobile}</td>
+                    <td role="cell" data-label="Program" className="px-3 py-3 text-muted-foreground">{s.programName}</td>
+                    <td role="cell" data-label="Total Payable" className="px-3 py-3 text-right tabular-nums">{formatBDT(s.totalPayable)}</td>
+                    <td role="cell" data-label="Total Paid" className="px-3 py-3 text-right tabular-nums">{formatBDT(s.totalPaid)}</td>
+                    <td role="cell" data-label="Outstanding Due" className={`px-3 py-3 text-right font-medium tabular-nums ${s.due > 0 ? "text-rose-700" : "text-muted-foreground"}`}>
                       {formatBDT(s.due)}
                     </td>
-                    <td className="px-3 py-3">
+                    <td role="cell" data-label="Status" className="px-3 py-3">
                       <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${statusStyle[paymentStatus(s.totalPaid, s.due)].cls}`}>
                         {statusStyle[paymentStatus(s.totalPaid, s.due)].label}
                       </span>
                     </td>
-                    <td className="px-5 py-3 text-right">
+                    <td role="cell" data-label="" className="px-5 py-3 text-right">
                       <Button variant="outline" size="sm" render={<Link to={`/students/${s.id}`} />} nativeButton={false}>View</Button>
                     </td>
                   </tr>

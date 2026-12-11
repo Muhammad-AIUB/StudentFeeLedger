@@ -67,25 +67,25 @@ function DueSummary({ branch }: { branch: { id: number; name: string } }) {
             <EmptyState icon={Wallet} title="No fee records yet" description={`No students have been admitted at ${data.branchName}.`} />
           </div>
         ) : (
-          <div className="overflow-x-auto border-t">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="border-b bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <th className="px-5 py-2.5 font-medium">Program</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Students</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Total Payable</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Total Paid</th>
-                  <th className="px-5 py-2.5 text-right font-medium">Outstanding Due</th>
+          <div className="stack-narrow overflow-x-auto border-t">
+            <table role="table" className="w-full min-w-[640px] text-sm">
+              <thead role="rowgroup">
+                <tr role="row" className="border-b bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <th role="columnheader" className="px-5 py-2.5 font-medium">Program</th>
+                  <th role="columnheader" className="px-3 py-2.5 text-right font-medium">Students</th>
+                  <th role="columnheader" className="px-3 py-2.5 text-right font-medium">Total Payable</th>
+                  <th role="columnheader" className="px-3 py-2.5 text-right font-medium">Total Paid</th>
+                  <th role="columnheader" className="px-5 py-2.5 text-right font-medium">Outstanding Due</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody role="rowgroup" className="divide-y">
                 {data.programs.map((p) => (
-                  <tr key={p.programId}>
-                    <td className="px-5 py-3 font-medium">{p.programName}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{p.studentCount}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{formatBDT(p.totalPayable)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-emerald-700">{formatBDT(p.totalPaid)}</td>
-                    <td className={`px-5 py-3 text-right font-medium tabular-nums ${p.outstandingDue > 0 ? "text-amber-700" : ""}`}>{formatBDT(p.outstandingDue)}</td>
+                  <tr role="row" key={p.programId}>
+                    <td role="cell" data-label="Program" className="px-5 py-3 font-medium">{p.programName}</td>
+                    <td role="cell" data-label="Students" className="px-3 py-3 text-right tabular-nums">{p.studentCount}</td>
+                    <td role="cell" data-label="Total Payable" className="px-3 py-3 text-right tabular-nums">{formatBDT(p.totalPayable)}</td>
+                    <td role="cell" data-label="Total Paid" className="px-3 py-3 text-right tabular-nums text-emerald-700">{formatBDT(p.totalPaid)}</td>
+                    <td role="cell" data-label="Outstanding Due" className={`px-5 py-3 text-right font-medium tabular-nums ${p.outstandingDue > 0 ? "text-amber-700" : ""}`}>{formatBDT(p.outstandingDue)}</td>
                   </tr>
                 ))}
               </tbody>

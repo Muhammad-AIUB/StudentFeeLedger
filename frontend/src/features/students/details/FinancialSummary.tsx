@@ -16,16 +16,16 @@ export function FinancialSummary({ courseFee, discount, paid, due }: Props) {
     { title: "Outstanding Due", value: due, note: due === 0 ? "Fully paid" : "Awaiting payment", icon: AlertCircle, tone: "bg-amber-50 text-amber-600" },
   ]
   return (
-    <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {cards.map(({ title, value, note, icon: Icon, tone }) => (
-        <div key={title} className="rounded-xl border bg-card p-5 shadow-sm">
+        <div key={title} className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
           <div className="flex items-start justify-between">
             <p className="text-sm font-medium text-muted-foreground">{title}</p>
-            <span className={`flex size-9 items-center justify-center rounded-lg ${tone}`}>
+            <span className={`hidden size-9 items-center justify-center rounded-lg sm:flex ${tone}`}>
               <Icon className="size-4.5" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-semibold tracking-tight tabular-nums">{formatBDT(value)}</p>
+          <p className="mt-2 text-xl font-semibold sm:mt-3 sm:text-3xl tracking-tight tabular-nums">{formatBDT(value)}</p>
           <p className="mt-1 text-xs text-muted-foreground">{note}</p>
         </div>
       ))}

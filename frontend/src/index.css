@@ -128,3 +128,35 @@
     @apply font-sans;
   }
 }
+
+/*
+ * Responsive tables. A table's wrapper (.stack-wide / .stack-narrow) is a size container. When the
+ * wrapper is narrower than the table needs, rows turn into cards and every cell shows its column
+ * name (copied from the cell's data-label), so no column is hidden behind a sideways scroll.
+ * .stack-wide is for tables with 7+ columns, .stack-narrow for 3 to 5 columns. The two blocks are
+ * identical apart from the selector and the breakpoint; keep them in sync.
+ */
+.stack-wide,
+.stack-narrow {
+  container-type: inline-size;
+}
+
+@container (max-width: 919px) {
+  .stack-wide :is(table, tbody, tr, td) { display: block; width: 100%; min-width: 0; }
+  .stack-wide thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .stack-wide tr { padding: 0.75rem 1.25rem; }
+  .stack-wide td { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; text-align: right; }
+  .stack-wide td::before { content: attr(data-label); flex-shrink: 0; padding-top: 0.15rem; text-align: left; font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-foreground); }
+  .stack-wide td[data-label=""]::before { content: none; }
+  .stack-wide td[data-label=""] { justify-content: flex-end; padding-top: 0.5rem; }
+}
+
+@container (max-width: 639px) {
+  .stack-narrow :is(table, tbody, tr, td) { display: block; width: 100%; min-width: 0; }
+  .stack-narrow thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .stack-narrow tr { padding: 0.75rem 1.25rem; }
+  .stack-narrow td { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; text-align: right; }
+  .stack-narrow td::before { content: attr(data-label); flex-shrink: 0; padding-top: 0.15rem; text-align: left; font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-foreground); }
+  .stack-narrow td[data-label=""]::before { content: none; }
+  .stack-narrow td[data-label=""] { justify-content: flex-end; padding-top: 0.5rem; }
+}

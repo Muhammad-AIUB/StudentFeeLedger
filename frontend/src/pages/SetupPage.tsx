@@ -26,7 +26,7 @@ export default function SetupPage() {
     <>
       <PageHeader title="Setup" description="Manage branches, programs, courses and course fees." />
 
-      <div role="tablist" aria-label="Setup sections" className="mb-5 flex gap-1 overflow-x-auto rounded-xl border bg-card p-1 shadow-xs">
+      <div role="tablist" aria-label="Setup sections" className="mb-5 grid grid-cols-3 gap-1 rounded-xl border bg-card p-1 shadow-xs sm:flex sm:overflow-x-auto">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -35,7 +35,7 @@ export default function SetupPage() {
             aria-selected={tab === id}
             onClick={() => setTab(id)}
             className={cn(
-              "flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              "flex flex-1 flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-center text-xs font-medium transition-colors sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:px-3 sm:text-sm",
               tab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >

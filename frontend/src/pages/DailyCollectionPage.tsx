@@ -101,16 +101,16 @@ function Report({ branch }: { branch: { id: number; name: string } }) {
         {dirty && <span className="pb-2 text-xs text-amber-600">Filters changed — click Apply to update.</span>}
       </form>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {cards.map(({ title, value, note, icon: Icon, tone, valueCls }) => (
-          <div key={title} className="rounded-xl border bg-card p-5 shadow-sm">
+          <div key={title} className="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
             <div className="flex items-start justify-between">
               <p className="text-sm font-medium text-muted-foreground">{title}</p>
-              <span className={`flex size-9 items-center justify-center rounded-lg ${tone}`}>
+              <span className={`hidden size-9 items-center justify-center rounded-lg sm:flex ${tone}`}>
                 <Icon className="size-4.5" />
               </span>
             </div>
-            <p className={`mt-3 text-3xl font-semibold tracking-tight tabular-nums ${valueCls}`}>{value}</p>
+            <p className={`mt-2 text-xl font-semibold sm:mt-3 sm:text-3xl tracking-tight tabular-nums ${valueCls}`}>{value}</p>
             <p className="mt-1 text-xs text-muted-foreground">{note}</p>
           </div>
         ))}
@@ -136,38 +136,38 @@ function Report({ branch }: { branch: { id: number; name: string } }) {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto border-t">
-            <table className="w-full min-w-[920px] text-sm">
-              <thead>
-                <tr className="border-b bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <th className="px-5 py-2.5 font-medium">Type</th>
-                  <th className="px-3 py-2.5 font-medium">Receipt No.</th>
-                  <th className="px-3 py-2.5 font-medium">Student</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Amount</th>
-                  <th className="px-3 py-2.5 font-medium">Date &amp; Time</th>
-                  <th className="px-3 py-2.5 font-medium">Cashier Branch</th>
-                  <th className="px-5 py-2.5 font-medium">Status</th>
+          <div className="stack-wide overflow-x-auto border-t">
+            <table role="table" className="w-full min-w-[920px] text-sm">
+              <thead role="rowgroup">
+                <tr role="row" className="border-b bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <th role="columnheader" className="px-5 py-2.5 font-medium">Type</th>
+                  <th role="columnheader" className="px-3 py-2.5 font-medium">Receipt No.</th>
+                  <th role="columnheader" className="px-3 py-2.5 font-medium">Student</th>
+                  <th role="columnheader" className="px-3 py-2.5 text-right font-medium">Amount</th>
+                  <th role="columnheader" className="px-3 py-2.5 font-medium">Date &amp; Time</th>
+                  <th role="columnheader" className="px-3 py-2.5 font-medium">Cashier Branch</th>
+                  <th role="columnheader" className="px-5 py-2.5 font-medium">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody role="rowgroup" className="divide-y">
                 {rows.map((e) => {
                   const rev = e.type === "Reversal"
                   return (
-                    <tr key={`${e.type}-${e.receiptNumber}-${e.transactionAt}`} className={`align-top ${rev ? "bg-rose-50/40" : ""}`}>
-                      <td className="px-5 py-3">
+                    <tr role="row" key={`${e.type}-${e.receiptNumber}-${e.transactionAt}`} className={`align-top ${rev ? "bg-rose-50/40" : ""}`}>
+                      <td role="cell" data-label="Type" className="px-5 py-3">
                         <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${rev ? "bg-rose-50 text-rose-700 ring-rose-600/20" : "bg-emerald-50 text-emerald-700 ring-emerald-600/20"}`}>
                           {rev ? <ArrowUpRight className="size-3" /> : <ArrowDownLeft className="size-3" />}
                           {rev ? "Reversal" : "Payment"}
                         </span>
                       </td>
-                      <td className="px-3 py-3"><span className="font-mono text-xs">{e.receiptNumber}</span></td>
-                      <td className="px-3 py-3 font-medium">{e.studentName} <span className="font-mono text-xs font-normal text-muted-foreground">{e.studentCode}</span></td>
-                      <td className={`px-3 py-3 text-right font-medium tabular-nums ${rev ? "text-rose-700" : "text-emerald-700"}`}>
+                      <td role="cell" data-label="Receipt No." className="px-3 py-3"><span className="font-mono text-xs">{e.receiptNumber}</span></td>
+                      <td role="cell" data-label="Student" className="px-3 py-3 font-medium"><span>{e.studentName} <span className="font-mono text-xs font-normal text-muted-foreground">{e.studentCode}</span></span></td>
+                      <td role="cell" data-label="Amount" className={`px-3 py-3 text-right font-medium tabular-nums ${rev ? "text-rose-700" : "text-emerald-700"}`}>
                         {rev ? "− " : "+ "}{formatBDT(e.amount)}
                       </td>
-                      <td className="px-3 py-3 text-muted-foreground">{formatDateTime(e.transactionAt)}</td>
-                      <td className="px-3 py-3 text-muted-foreground">{e.branchName}</td>
-                      <td className="px-5 py-3">
+                      <td role="cell" data-label="Date & Time" className="px-3 py-3 text-muted-foreground">{formatDateTime(e.transactionAt)}</td>
+                      <td role="cell" data-label="Cashier Branch" className="px-3 py-3 text-muted-foreground">{e.branchName}</td>
+                      <td role="cell" data-label="Status" className="px-5 py-3">
                         {rev ? (
                           <div>
                             <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/20">Reversed</span>
